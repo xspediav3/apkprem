@@ -28,6 +28,8 @@ mongoose
   .connect(MONGODB_URI || "mongodb://localhost:27017/appdb", { serverSelectionTimeoutMS: 8000 })
   .catch((err) => console.error("[mongo] gagal konek:", err?.message || err));
 const db = mongoose.connection;
+mongoose.connection.on("connected", () => console.log("[mongo] terhubung ke database:", mongoose.connection.name));
+mongoose.connection.on("error", (err) => console.error("[mongo] error koneksi:", err?.message || err));
 
 const userSchema = new mongoose.Schema({
   fullname: String,
@@ -3064,6 +3066,38 @@ function mountSafely(basePath, modulePath) {
     );
   }
 }
+// Diagnostik admin: status koneksi MongoDB dan jumlah user (tanpa menampilkan password/URI).
+app.get("/admin/db-status", requireAdmin, async (req, res) => {
+  const state = { 0: "terputus", 1: "terhubung", 2: "sedang menyambung", 3: "sedang memutus" }[mongoose.connection.readyState] || "tidak diketahui";
+  let userCount = null;
+  let error = null;
+  try {
+    userCount = await User.countDocuments({});
+  } catch (err) {
+    error = err?.message || String(err);
+  }
+  return res.json({
+    koneksi: state,
+    database: mongoose.connection.name || null,
+    jumlahUser: userCount,
+    error,
+  });
+});
+
+// Daftar user untuk halaman admin: dibaca langsung dari MongoDB.
+app.get("/admin/data/users", requireAdmin, async (req, res) => {
+  try {
+    const users = await User.find({}, "-password -__v -passwordOtp -passwordOtpExpired -otpCode -otpCodeExpired -loginLogs")
+      .sort({ tanggalDaftar: -1 })
+      .lean();
+    console.log("[admin] jumlah user dibaca:", users.length);
+    return res.status(200).json(users);
+  } catch (err) {
+    console.error("[admin] gagal membaca user:", err?.message || err);
+    return res.status(500).json({ success: false, message: "Gagal memuat daftar user: " + (err?.message || "error") });
+  }
+});
+
 mountSafely("/h2h", "./endpoint/api");
 mountSafely("/api/deposit", "./endpoint/deposit");
 mountSafely("/admin", "./endpoint/admin");
