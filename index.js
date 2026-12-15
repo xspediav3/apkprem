@@ -3052,10 +3052,22 @@ module.exports = {
   hasSmtpConfig,
   Otp,
 };
-app.use("/h2h", require("./endpoint/api"));
-app.use("/api/deposit", require("./endpoint/deposit"));
-app.use("/admin", require("./endpoint/admin"));
-app.use("/api/premium", require("./endpoint/premium"));
+// Setiap modul endpoint dimuat dengan aman: jika satu file gagal dimuat (misalnya file hilang
+// saat upload), route lain tetap jalan dan error-nya tercatat di log, tidak menjatuhkan function.
+function mountSafely(basePath, modulePath) {
+  try {
+    app.use(basePath, require(modulePath));
+  } catch (err) {
+    console.error(`[mount] gagal memuat ${modulePath}:`, err?.message || err);
+    app.use(basePath, (req, res) =>
+      res.status(500).json({ success: false, message: `Modul ${modulePath} gagal dimuat di server` })
+    );
+  }
+}
+mountSafely("/h2h", "./endpoint/api");
+mountSafely("/api/deposit", "./endpoint/deposit");
+mountSafely("/admin", "./endpoint/admin");
+mountSafely("/api/premium", "./endpoint/premium");
 
 app.get("/api/notif", (req, res) => {
   const notifPath = path.join(__dirname, "./notif.json");
