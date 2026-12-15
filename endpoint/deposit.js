@@ -1,7 +1,7 @@
 // ============================================================
 //  DEPOSIT SALDO QRIS  —  satu-satunya metode top up saldo
 //  Provider: XS-PEDIA Pay (lihat ./dipay.js). Saldo masuk ke Saldo QRIS.
-//  Di-mount di index.js sebagai:  app.use("/api/deposit", require("./endpoint/deposit"));
+//  Di-mount di index.js sebagai:  app.use("/api/deposit", require("./deposit"));
 // ============================================================
 const express = require("express");
 const axios = require("axios");

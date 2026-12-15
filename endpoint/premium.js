@@ -1,6 +1,6 @@
 // ============================================================
 //  APLIKASI PREMIUM  —  produk, stok akun, order, QRIS, email
-//  Di-mount di index.js sebagai:  app.use("/api/premium", require("./endpoint/premium"));
+//  Di-mount di index.js sebagai:  app.use("/api/premium", require("./premium"));
 // ============================================================
 const express = require("express");
 const mongoose = require("mongoose");
@@ -1156,7 +1156,7 @@ router.createSaldoOrder = createSaldoOrder;
 router.listStock = listStock;
 router.viewOrder = viewOrder;
 router.PremiumOrder = PremiumOrder;
-// Dipakai juga oleh API premium (endpoint/api.js)
+// Dipakai juga oleh API premium (api-endpoint.js)
 router.createSaldoOrder = createSaldoOrder;
 router.listStock = listStock;
 

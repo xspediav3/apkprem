@@ -1,6 +1,6 @@
 // ============================================================
 //  API PREMIUM (h2h)  —  hanya untuk Aplikasi Premium
-//  Di-mount di index.js sebagai:  app.use("/h2h", require("./endpoint/api"));
+//  Di-mount di index.js sebagai:  app.use("/h2h", require("./api"));
 //  Auth: header "X-APIKEY" atau query "apikey" (validateApiKey dari index.js)
 //  Pembayaran: Saldo QRIS (satu-satunya dompet saldo).
 // ============================================================
