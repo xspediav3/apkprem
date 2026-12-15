@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produk Premium - Xs-Pedia Comic Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style/premium/premium-admin.css">
+    <style>
+        .pa-category-select{width:100%;min-height:52px;border:3px solid #171717;border-radius:14px;padding:10px 13px;background:#fff;color:#171717;font:800 14px 'Plus Jakarta Sans',sans-serif;box-shadow:3px 4px 0 #171717}
+        .pa-category-list{display:grid;gap:14px}
+        .pa-category-card{border:3px solid #171717;border-radius:18px;background:#fff;overflow:hidden;box-shadow:4px 5px 0 #171717}
+        .pa-category-card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:#fff8d7}
+        .pa-category-card>summary::-webkit-details-marker{display:none}
+        .pa-category-card>summary:after{content:'+';font-size:26px;font-weight:900;line-height:1}
+        .pa-category-card[open]>summary:after{content:'−'}
+        .pa-category-heading{display:flex;align-items:center;gap:12px;min-width:0}
+        .pa-category-logo{width:54px;height:54px;flex:0 0 54px;border:2px solid #171717;border-radius:14px;background:#fff;display:grid;place-items:center;overflow:hidden}
+        .pa-category-logo img{max-width:100%;max-height:100%;object-fit:contain}
+        .pa-category-name{font-weight:900;font-size:16px;color:#171717}
+        .pa-category-meta{font-size:12px;font-weight:700;color:#667085;margin-top:3px}
+        .pa-category-products{padding:12px;display:grid;gap:10px;background:#fff}
+        .pa-product-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;border:2px solid #e5e7eb;border-radius:14px;padding:11px;background:#fff}
+        .pa-product-item-logo{width:54px;height:54px;border:2px solid #171717;border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#fff}
+        .pa-product-item-logo img{width:100%;height:100%;object-fit:contain}
+        .pa-product-title{font-weight:900;color:#171717;font-size:15px}
+        .pa-product-sub{font-size:12px;color:#667085;font-weight:700;margin-top:3px;overflow-wrap:anywhere}
+        .pa-product-stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+        .pa-product-stat{font-size:11px;font-weight:800;border-radius:8px;padding:4px 7px;background:#f3f4f6;color:#344054}
+        .pa-product-actions{display:flex;gap:6px;align-items:center}
+        .pa-category-custom{margin-top:9px}
+        .pa-empty-category{padding:22px;text-align:center;color:#667085;font-weight:700;border:2px dashed #d1d5db;border-radius:14px}
+        @media(max-width:640px){.pa-product-item{grid-template-columns:48px minmax(0,1fr);}.pa-product-item-logo{width:46px;height:46px}.pa-product-actions{grid-column:2;justify-content:flex-start}.pa-category-card>summary{padding:10px}.pa-category-logo{width:46px;height:46px;flex-basis:46px}}
+    .pa-detail-new{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}.pa-detail-new .pa-category-input{flex:1 1 200px}
+    .pa-detail-tag{display:inline-block;font-size:11px;font-weight:800;border:2px solid #171717;border-radius:8px;padding:2px 7px;margin-top:5px;background:#dbeafe;color:#171717}
+    .pa-upload{display:flex;align-items:center;gap:12px}
+    .pa-upload-prev{width:64px;height:64px;flex:0 0 64px;border:3px solid #171717;border-radius:14px;background:#fff;display:grid;place-items:center;overflow:hidden;font-size:26px;box-shadow:3px 4px 0 #171717}
+    .pa-upload-prev img{width:100%;height:100%;object-fit:contain}
+    .pa-upload-ctl{display:flex;gap:8px;flex-wrap:wrap}
+    .pa-category-input{width:100%;min-height:50px;padding:12px 14px;border:3px solid #171717;border-radius:13px;background:#fff;color:#171717;font:700 15px 'Plus Jakarta Sans',sans-serif;box-shadow:3px 4px 0 #171717;outline:none}.pa-category-input:focus{border-color:#2563eb;box-shadow:3px 4px 0 #171717,0 0 0 3px rgba(37,99,235,.12)}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="page-wrapper">
+    <nav class="sidebar" id="sidebar"></nav>
+    <div class="content-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Menu"><i class="bi bi-list"></i></button>
+                <span class="comic-title" style="font-size:1.3rem">Produk Premium</span>
+            </div>
+            <span class="caption-tag"><i class="bi bi-box-seam-fill"></i> Aplikasi Premium</span>
+        </header>
+        <main class="main-content">
+            <div class="page-header"><h1 class="page-heading comic-title">Produk Premium</h1></div>
+
+            <div class="comic-panel">
+                <div class="card-header"><h3 class="comic-title" id="formTitle">Tambah Produk</h3></div>
+                <div class="pa-form-grid">
+                    <div class="form-group full">
+                        <label for="fKategori">Kategori Aplikasi</label>
+                        <input id="fKategori" class="pa-category-input" type="text" placeholder="Contoh: Canva, Viu, Netflix" autocomplete="off" maxlength="60">
+                        <div class="pa-hint">Tulis kategori secara manual. Kategori yang sama akan dikelompokkan otomatis pada daftar produk.</div>
+                    </div>
+                    <div class="form-group full">
+                        <label for="fDetail">Kategori Detail</label>
+                        <select id="fDetail" class="pa-category-select"></select>
+                        <div class="pa-detail-new" id="detailNewBox" style="display:none">
+                            <input id="fDetailNew" class="pa-category-input" type="text" maxlength="40" placeholder="Nama kategori detail baru, mis. Editing" autocomplete="off">
+                            <button type="button" class="pa-btn green sm" id="btnDetailAdd"><i class="bi bi-check-lg"></i> Simpan</button>
+                            <button type="button" class="pa-btn ghost sm" id="btnDetailCancel">Batal</button>
+                        </div>
+                        <div class="pa-hint">Pilih dari daftar atau tambah baru. Dipakai untuk memisahkan jenis aplikasi (mis. Editing, Streaming) di halaman user.</div>
+                    </div>
+                    <div class="form-group"><label for="fId">ID Produk</label>
+                        <input id="fId" placeholder="canva1b" autocomplete="off" spellcheck="false">
+                        <div class="pa-hint">Huruf kecil/angka/-/_ tanpa spasi. ID ini dipakai di Add Stok.</div></div>
+                    <div class="form-group"><label for="fNama">Nama Produk</label>
+                        <input id="fNama" placeholder="Canva Pro 1 Bulan" autocomplete="off">
+                        <div class="pa-hint">Contoh: Canva Pro 1 Bulan.</div></div>
+                    <div class="form-group"><label for="fHarga">Harga (Rp)</label>
+                        <input id="fHarga" type="number" min="1" inputmode="numeric" placeholder="500"></div>
+                    <div class="form-group"><label for="fLogoFile">Icon Aplikasi (upload foto)</label>
+                        <input id="fLogo" type="hidden">
+                        <div class="pa-upload">
+                            <div class="pa-upload-prev" id="logoPreview">📦</div>
+                            <div class="pa-upload-ctl">
+                                <label class="pa-btn blue sm" for="fLogoFile"><i class="bi bi-upload"></i> <span id="logoBtnText">Pilih Foto</span></label>
+                                <button type="button" class="pa-btn ghost sm" id="btnLogoClear" style="display:none">Hapus</button>
+                                <input id="fLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+                            </div>
+                        </div>
+                        <div class="pa-hint" id="logoHint">PNG/JPG/WEBP. Otomatis dikecilkan agar ringan.</div></div>
+                    <div class="form-group full"><label for="fDesk">Deskripsi</label>
+                        <textarea id="fDesk" style="min-height:70px" placeholder="Full garansi"></textarea></div>
+                    <div class="form-group full"><label for="fSnk">SNK</label>
+                        <textarea id="fSnk" style="min-height:70px" placeholder="Kirim ke admin"></textarea></div>
+                </div>
+                <div class="pa-actions" style="margin-top:14px">
+                    <button class="pa-btn green" id="btnSave"><i class="bi bi-plus-circle-fill"></i> <span id="btnSaveText">Tambah Produk</span></button>
+                    <button class="pa-btn ghost" id="btnReset" style="display:none">Batal Edit</button>
+                </div>
+            </div>
+
+            <div class="comic-panel">
+                <div class="card-header"><h3 class="comic-title">Daftar Produk</h3>
+                    <div class="header-actions"><a class="pa-btn blue sm" href="/admin/addstok"><i class="bi bi-database-fill-add"></i> Add Stok</a></div>
+                </div>
+                <div id="categoryList" class="pa-category-list"><div class="pa-empty-category"><span class="spinner"></span> Memuat daftar aplikasi...</div></div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/style/premium/premium-admin.js"></script>
+<script>
+document.getElementById('sidebar').innerHTML = PA.sidebar('/admin/premium');
+let products = [];
+let editing = null;
+const $ = PA.$;
+
+// Simpan kategori lengkap sebagai cadangan jika API lama belum mengembalikan
+// field kategori/category. Ini mencegah nama seperti "Alight Motion" dipotong.
+const CATEGORY_STORAGE_KEY = 'xs_pedia_premium_product_categories_v1';
+function readSavedCategories() {
+    try {
+        const value = JSON.parse(localStorage.getItem(CATEGORY_STORAGE_KEY) || '{}');
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (_) { return {}; }
+}
+const savedCategories = readSavedCategories();
+function saveCategoryForProduct(productId, category) {
+    const id = String(productId || '').trim();
+    const name = String(category || '').trim().replace(/\s+/g, ' ');
+    if (!id || !name) return;
+    savedCategories[id] = name;
+    try { localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(savedCategories)); } catch (_) {}
+}
+function removeSavedCategory(productId) {
+    const id = String(productId || '').trim();
+    if (!id || !Object.prototype.hasOwnProperty.call(savedCategories, id)) return;
+    delete savedCategories[id];
+    try { localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(savedCategories)); } catch (_) {}
+}
+function getCategory(product) {
+    const id = String(product?.productId || product?.id || '').trim();
+    const saved = id ? String(savedCategories[id] || '').trim() : '';
+    const fromApi = String(product?.kategori || product?.category || product?.kategoriAplikasi || product?.appCategory || '').trim();
+    // Kategori tersimpan manual diprioritaskan agar nilai multi-kata tidak
+    // tertimpa data API lama yang mungkin hanya mengirim kata pertamanya.
+    return (fromApi || saved || (product?.nama || '').trim().split(/\s+/)[0] || 'Lainnya').trim();
+}
+// ---- Kategori detail (dropdown + tambah baru) ----
+let detailOptions = [];
+const NEW_DETAIL = '__new__';
+function renderDetailSelect(selected = '') {
+    const sel = $('fDetail');
+    const cur = selected || '';
+    sel.innerHTML = '<option value="">— Tanpa kategori detail —</option>'
+        + detailOptions.map(n => `<option value="${PA.esc(n)}">${PA.esc(n)}</option>`).join('')
+        + `<option value="${NEW_DETAIL}">➕ Tambah kategori detail baru...</option>`;
+    if (cur && !detailOptions.some(n => n.toLowerCase() === cur.toLowerCase())) {
+        const o = document.createElement('option'); o.value = cur; o.textContent = cur;
+        sel.insertBefore(o, sel.lastElementChild);
+    }
+    sel.value = cur ? ([...sel.options].find(o => o.value.toLowerCase() === cur.toLowerCase())?.value || '') : '';
+}
+async function loadDetails(selected) {
+    const r = await PA.api('/api/premium/admin/detail-categories');
+    detailOptions = r.success && Array.isArray(r.data) ? r.data : [];
+    renderDetailSelect(selected !== undefined ? selected : $('fDetail').value);
+}
+function selectedDetail() {
+    const v = $('fDetail').value;
+    return v === NEW_DETAIL ? '' : v.trim();
+}
+$('fDetail').addEventListener('change', () => {
+    const isNew = $('fDetail').value === NEW_DETAIL;
+    $('detailNewBox').style.display = isNew ? 'flex' : 'none';
+    if (isNew) $('fDetailNew').focus();
+});
+$('btnDetailCancel').addEventListener('click', () => {
+    $('detailNewBox').style.display = 'none'; $('fDetailNew').value = ''; $('fDetail').value = '';
+});
+$('btnDetailAdd').addEventListener('click', async () => {
+    const nama = $('fDetailNew').value.trim().replace(/\s+/g, ' ');
+    if (!nama) return PA.toast('Tulis nama kategori detail.');
+    const r = await PA.api('/api/premium/admin/detail-categories', { method: 'POST', body: { nama } });
+    PA.toast(r.message || (r.success ? 'Berhasil' : 'Gagal'));
+    if (!r.success) return;
+    $('detailNewBox').style.display = 'none'; $('fDetailNew').value = '';
+    await loadDetails(r.data || nama);
+});
+// ---- Upload icon aplikasi ----
+function setLogoPreview(url) {
+    const box = $('logoPreview');
+    $('fLogo').value = url || '';
+    if (url) {
+        box.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = url; img.alt = '';
+        img.onerror = () => { box.textContent = '📦'; };
+        box.appendChild(img);
+    } else { box.textContent = '📦'; }
+    $('btnLogoClear').style.display = url ? '' : 'none';
+    $('logoBtnText').textContent = url ? 'Ganti Foto' : 'Pilih Foto';
+}
+// Kecilkan gambar (maks 256px) lalu kompres sampai <= ~60 KB.
+function compressImage(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file.'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
+            img.onload = () => {
+                const max = 256;
+                const ratio = Math.min(1, max / Math.max(img.width, img.height));
+                const w = Math.max(1, Math.round(img.width * ratio));
+                const h = Math.max(1, Math.round(img.height * ratio));
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                c.getContext('2d').drawImage(img, 0, 0, w, h);
+                let out = c.toDataURL('image/webp', 0.9);
+                if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
+                const isWebp = out.startsWith('data:image/webp');
+                let q = 0.9;
+                while (isWebp && out.length > 80000 && q > 0.3) { q -= 0.1; out = c.toDataURL('image/webp', q); }
+                if (out.length > 120000) return reject(new Error('Gambar terlalu besar, pilih gambar lain.'));
+                resolve(out);
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+$('fLogoFile').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\//.test(file.type)) return PA.toast('Pilih file gambar.');
+    $('logoBtnText').textContent = 'Mengunggah...';
+    try {
+        const dataUrl = await compressImage(file);
+        const r = await PA.api('/api/premium/admin/logo', { method: 'POST', body: { dataUrl } });
+        if (!r.success) throw new Error(r.message || 'Gagal mengunggah.');
+        setLogoPreview(r.url);
+        PA.toast('Icon diunggah.');
+    } catch (err) {
+        PA.toast(err.message || 'Gagal mengunggah icon.');
+        setLogoPreview($('fLogo').value);
+    }
+});
+$('btnLogoClear').addEventListener('click', () => setLogoPreview(''));
+function selectedCategory() {
+    return $('fKategori').value.trim().replace(/\s+/g, ' ');
+}
+function refreshCategoryOptions(selected = '') {
+    $('fKategori').value = selected || '';
+}
+function resetForm() {
+    editing = null;
+    ['fKategori','fId','fNama','fHarga','fLogo','fDesk','fSnk'].forEach(id => $(id).value = '');
+    setLogoPreview('');
+    $('fId').disabled = false;
+    $('formTitle').textContent = 'Tambah Produk';
+    $('btnSaveText').textContent = 'Tambah Produk';
+    $('btnReset').style.display = 'none';
+    refreshCategoryOptions('');
+    $('detailNewBox').style.display = 'none';
+    renderDetailSelect('');
+}
+function editProduct(id) {
+    const p = products.find(item => item.productId === id);
+    if (!p) return;
+    editing = id;
+    refreshCategoryOptions(getCategory(p));
+    renderDetailSelect(p.kategoriDetail || '');
+    $('fId').value = p.productId || '';
+    $('fId').disabled = false;
+    $('fNama').value = p.nama || '';
+    $('fHarga').value = p.harga || '';
+    setLogoPreview(p.logo || '');
+    $('fDesk').value = p.deskripsi || '';
+    $('fSnk').value = p.snk || '';
+    $('formTitle').textContent = 'Edit Produk: ' + id;
+    $('btnSaveText').textContent = 'Simpan Perubahan';
+    $('btnReset').style.display = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function delProduct(id) {
+    if (!confirm('Hapus produk "' + id + '"?\nStok yang belum terjual ikut terhapus.')) return;
+    const r = await PA.api('/api/premium/admin/products/' + encodeURIComponent(id), { method: 'DELETE' });
+    PA.toast(r.message || (r.success ? 'Dihapus' : 'Gagal'));
+    if (r.success) { removeSavedCategory(id); if (editing === id) resetForm(); await load(); }
+}
+function renderProductsByCategory() {
+    const container = $('categoryList');
+    if (!products.length) {
+        container.innerHTML = '<div class="pa-empty-category">Belum ada produk. Isi kategori dan detail produk pada form di atas untuk menambahkan produk pertama.</div>';
+        return;
+    }
+    const groups = new Map();
+    products.forEach(p => {
+        const category = getCategory(p);
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push(p);
+    });
+    container.innerHTML = [...groups.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([category, items]) => {
+        const logoProduct = items.find(item => item.logo) || items[0];
+        return `<details class="pa-category-card">
+            <summary>
+                <span class="pa-category-heading"><span class="pa-category-logo">${PA.logo(logoProduct.logo || '')}</span>
+                    <span><span class="pa-category-name">${PA.esc(category)}</span>${(() => { const d = items.map(i => i.kategoriDetail).find(Boolean); return d ? `<br><span class="pa-detail-tag">${PA.esc(d)}</span>` : ''; })()}</span>
+                </span>
+            </summary>
+            <div class="pa-category-products">
+                ${items.map(p => `<div class="pa-product-item">
+                    <div class="pa-product-item-logo">${PA.logo(p.logo || '')}</div>
+                    <div>
+                        <div class="pa-product-title">${PA.esc(p.nama || p.productId)}</div>
+                        <div class="pa-product-sub">ID: ${PA.esc(p.productId)}</div>
+                        <div class="pa-product-sub">${PA.esc((p.deskripsi || '').slice(0,110))}</div>
+                        <div class="pa-product-stats">
+                            <span class="pa-product-stat">Harga: ${PA.rupiah(p.harga)}</span>
+                            <span class="pa-product-stat">Tersedia: ${Number(p.stok?.available || 0)}</span>
+                            <span class="pa-product-stat">Dipesan: ${Number(p.stok?.reserved || 0)}</span>
+                            <span class="pa-product-stat">Terjual: ${Number(p.stok?.sold || 0)}</span>
+                        </div>
+                    </div>
+                    <div class="pa-product-actions">
+                        <button class="pa-btn sm blue" data-action="edit" data-id="${PA.esc(p.productId)}" title="Edit produk"><i class="bi bi-pencil-fill"></i></button>
+                        <button class="pa-btn sm red" data-action="delete" data-id="${PA.esc(p.productId)}" title="Hapus produk"><i class="bi bi-trash-fill"></i></button>
+                    </div>
+                </div>`).join('')}
+            </div>
+        </details>`;
+    }).join('');
+}
+async function load() {
+    const r = await PA.api('/api/premium/admin/products');
+    const container = $('categoryList');
+    if (!r.success) { container.innerHTML = '<div class="pa-empty-category">' + PA.esc(r.message || 'Gagal memuat produk.') + '</div>'; return; }
+    products = Array.isArray(r.data) ? r.data : [];
+    // Sinkron otomatis: produk lama yang kategorinya baru ada di browser ini dikirim ke server.
+    const toSync = products.filter(p => !String(p.kategori || '').trim() && savedCategories[p.productId]);
+    if (toSync.length) {
+        const results = await Promise.all(toSync.map(p =>
+            PA.api('/api/premium/admin/products/' + encodeURIComponent(p.productId), { method: 'PUT', body: { kategori: savedCategories[p.productId] } })
+                .then(res => { if (res && res.success) p.kategori = savedCategories[p.productId]; return res; })
+                .catch(() => null)));
+        if (results.some(x => x && x.success)) PA.toast('Kategori produk lama disinkronkan ke server.');
+    }
+    const current = editing ? getCategory(products.find(p => p.productId === editing) || {}) : '';
+    refreshCategoryOptions(current);
+    renderProductsByCategory();
+}
+
+$('btnReset').addEventListener('click', resetForm);
+$('btnSave').addEventListener('click', async () => {
+    const category = selectedCategory();
+    if (!category) return PA.toast('Tulis kategori aplikasi terlebih dahulu.');
+    const body = {
+        id: $('fId').value.trim(), kategori: category, category, kategoriDetail: selectedDetail(),
+        nama: $('fNama').value.trim(), harga: $('fHarga').value,
+        logo: $('fLogo').value.trim(), deskripsi: $('fDesk').value.trim(), snk: $('fSnk').value.trim(),
+    };
+    if ($('fDetail').value === NEW_DETAIL) return PA.toast('Simpan kategori detail baru dulu, atau pilih dari daftar.');
+    if (!body.id || !body.nama || !body.harga) return PA.toast('Lengkapi ID Produk, Nama Produk, dan Harga.');
+    $('btnSave').disabled = true;
+    try {
+        const r = editing
+            ? await PA.api('/api/premium/admin/products/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await PA.api('/api/premium/admin/products', { method: 'POST', body });
+        PA.toast(r.message || (r.success ? 'Berhasil' : 'Gagal'));
+        if (r.success) {
+            // Pertahankan seluruh teks kategori, termasuk spasi di antara kata.
+            saveCategoryForProduct(body.id, category);
+            if (editing && editing !== body.id) removeSavedCategory(editing);
+            resetForm();
+            await load();
+        }
+    } catch (error) { PA.toast(error.message || 'Gagal menyimpan produk.'); }
+    finally { $('btnSave').disabled = false; }
+});
+$('categoryList').addEventListener('click', event => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'edit') editProduct(button.dataset.id);
+    if (button.dataset.action === 'delete') delProduct(button.dataset.id);
+});
+loadDetails('').then(load);
+</script>
+</body>
+</html>

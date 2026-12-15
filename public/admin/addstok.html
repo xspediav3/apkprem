@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Stok - Xs-Pedia Comic Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style/premium/premium-admin.css">
+    <style>
+        .pa-product-picker{position:relative;width:100%;min-width:0}
+        .pa-product-picker .pa-picker-trigger{width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fff;border:3px solid #171717;border-radius:15px;padding:9px 12px;min-height:52px;color:#171717;font:700 14px 'Plus Jakarta Sans',sans-serif;text-align:left;box-shadow:3px 4px 0 #171717;cursor:pointer}
+        .pa-picker-current{display:flex;align-items:center;gap:10px;min-width:0}
+        .pa-picker-current>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .pa-picker-current .pa-picker-logo,.pa-picker-option .pa-picker-logo{width:36px;height:36px;flex:0 0 36px;border:2px solid #171717;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}
+        .pa-picker-logo img{width:100%;height:100%;object-fit:contain}
+        .pa-picker-logo i{font-size:18px}
+        .pa-picker-menu{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:1000;background:#fff;border:3px solid #171717;border-radius:15px;box-shadow:5px 6px 0 #171717;max-height:270px;overflow:auto;padding:6px}
+        .pa-product-picker.open .pa-picker-menu{display:block}
+        .pa-picker-option{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#fff;border-radius:10px;padding:8px;text-align:left;color:#171717;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+        .pa-picker-option:hover,.pa-picker-option.active{background:#fff3bf}
+        .pa-picker-option small{display:block;color:#687080;font-weight:600;margin-top:2px}
+        .pa-hidden-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;left:-9999px!important}
+        .pa-stock-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+        .pa-stock-selection{display:flex;align-items:center;gap:9px;font-weight:800;color:#273142}
+        .pa-check{width:20px;height:20px;accent-color:#10b981;cursor:pointer}
+        .pa-stock-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+        .pa-stock-group summary{list-style:none}
+        .pa-stock-group summary::-webkit-details-marker{display:none}
+        .pa-stock-group summary:after{content:'+';font-size:20px;font-weight:900;margin-left:8px}
+        .pa-stock-group[open] summary:after{content:'−'}
+        .pa-stock-group{border:3px solid #171717;border-radius:18px;background:#fff8d1;overflow:hidden;margin:10px 0 16px;box-shadow:3px 4px 0 #171717}
+        .pa-stock-group summary{list-style:none}
+        .pa-stock-group summary::-webkit-details-marker{display:none}
+        .pa-stock-group summary:after{content:'+';font-size:22px;font-weight:900;margin-left:8px;flex:0 0 auto}
+        .pa-stock-group[open] summary:after{content:'−'}
+        .pa-stock-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#f0fdf4;color:#14532d;font-weight:800;cursor:pointer}
+        .pa-stock-app{display:flex;align-items:center;gap:11px;min-width:0}
+        .pa-stock-app-logo{width:48px;height:48px;display:grid;place-items:center;background:#fff;border:2px solid #171717;border-radius:13px;overflow:hidden;flex:0 0 48px}
+        .pa-stock-app-logo img{width:100%;height:100%;object-fit:contain}
+        .pa-stock-app-name{min-width:0;overflow-wrap:anywhere;font-size:15px}
+        .pa-stock-app-id{display:block;font-size:12px;font-weight:700;color:#64748b;margin-top:2px}
+        .pa-stock-totals{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap;font-size:12px}
+        .pa-stock-totals strong{font-size:14px}
+        .pa-stock-group-body{padding:12px;background:#fff8d1}
+        .pa-stock-group-tools{display:flex;justify-content:flex-start;margin-bottom:10px}
+        .pa-account-table-wrap{width:100%;overflow-x:auto;border:2px solid #d9dde5;border-radius:13px;background:#fff;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+        .pa-account-table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;background:#fff;font-size:12px}
+        .pa-account-table thead th{position:sticky;top:0;background:#171717;color:#fff;padding:11px 10px;text-align:left;font-size:11px;font-weight:900;letter-spacing:.03em;white-space:nowrap}
+        .pa-account-table thead th:first-child{width:58px;text-align:center}
+        .pa-account-table tbody td{padding:10px;border-bottom:1px solid #e5e7eb;color:#253044;font-weight:700;vertical-align:middle;max-width:210px;overflow-wrap:anywhere;word-break:break-word;line-height:1.4}
+        .pa-account-table tbody tr:nth-child(even){background:#fffefa}
+        .pa-account-table tbody tr:last-child td{border-bottom:0}
+        .pa-account-table .pa-table-check{text-align:center;width:58px}
+        .pa-account-table .pa-table-email{display:flex;align-items:flex-start;gap:6px;min-width:145px;max-width:220px}
+        .pa-account-table .pa-table-email i{color:#2563eb;flex:0 0 auto;margin-top:1px}
+        .pa-account-table .pa-table-value{min-width:90px;max-width:190px;white-space:pre-wrap}
+        .pa-account-table .pa-table-status{white-space:nowrap}
+        .pa-account-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
+        .pa-account-actions .pa-btn{min-width:32px;padding:6px 8px}
+        .pa-account-empty{padding:15px;text-align:center;color:#64748b;font-weight:700;background:#fff;border:1px dashed #cbd5e1;border-radius:12px}
+        .pa-edit-hint{margin:0 0 12px;padding:10px 12px;border:2px dashed #2563eb;border-radius:12px;background:#eff6ff;color:#1e40af;font-weight:700}
+        .pa-stock-count{font-size:12px;color:#657084;font-weight:700}
+        @media(max-width:640px){
+            .pa-stock-toolbar{align-items:flex-start;gap:12px}
+            .pa-stock-actions{width:100%}.pa-stock-actions .pa-btn{flex:1}
+            .pa-product-picker .pa-picker-trigger{font-size:13px}
+            .pa-stock-group-head{align-items:flex-start;padding:10px;gap:7px}
+            .pa-stock-app-logo{width:42px;height:42px;flex-basis:42px}
+            .pa-stock-app-name{font-size:13px}
+            .pa-stock-totals{font-size:10px}
+            .pa-stock-totals strong{font-size:12px}
+            .pa-stock-group-body{padding:9px}
+            .pa-account-table{min-width:850px;font-size:11px}
+            .pa-account-table thead th,.pa-account-table tbody td{padding:8px}
+            .pa-account-table .pa-table-email{min-width:130px;max-width:190px}
+            .pa-account-actions .pa-btn{min-width:30px;padding:5px 7px}
+        }
+        /* Perbaikan scroll halaman pada browser mobile */
+        html{height:auto!important;min-height:100%;overflow-x:hidden!important;overflow-y:auto!important;}
+        body{height:auto!important;min-height:100vh;overflow-x:hidden!important;overflow-y:auto!important;position:relative!important;touch-action:pan-y;}
+        .page-wrapper{height:auto!important;min-height:100vh;overflow:visible!important;}
+        .content-wrapper,.main-content{height:auto!important;min-height:0!important;overflow:visible!important;}
+        .content-wrapper{width:100%;min-width:0;}
+        .main-content{width:100%;max-width:100%;box-sizing:border-box;}
+        .comic-panel{width:100%;max-width:100%;min-width:0;box-sizing:border-box;}
+        .pa-stock-groups{display:flex;flex-direction:column;gap:15px;width:100%;min-width:0;}
+        .pa-stock-group{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;}
+        .pa-stock-group-body{width:100%;min-width:0;box-sizing:border-box;}
+        .pa-account-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;}
+        .pa-account-table{width:100%;min-width:790px;table-layout:auto;}
+        .pa-account-table th,.pa-account-table td{box-sizing:border-box;}
+        .table-responsive{width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;}
+        @media(max-width:640px){
+            .main-content{padding-left:12px!important;padding-right:12px!important;}
+            .comic-panel{padding-left:clamp(12px,4vw,22px)!important;padding-right:clamp(12px,4vw,22px)!important;}
+            .pa-stock-group-body{padding:10px!important;}
+            .pa-stock-group-head{width:100%;box-sizing:border-box;}
+            .pa-account-table{min-width:790px;font-size:12px;}
+            .pa-account-table .pa-table-email{min-width:190px;max-width:260px;}
+        }
+    </style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="page-wrapper">
+    <nav class="sidebar" id="sidebar"></nav>
+    <div class="content-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Menu"><i class="bi bi-list"></i></button>
+                <span class="comic-title" style="font-size:1.3rem">Add Stok</span>
+            </div>
+            <span class="caption-tag"><i class="bi bi-box-seam-fill"></i> Aplikasi Premium</span>
+        </header>
+        <main class="main-content">
+            <div class="page-header"><h1 class="page-heading comic-title">Add Stok</h1></div>
+
+            <div class="comic-panel">
+                <div class="card-header"><h3 class="comic-title" id="stockFormTitle">Tambah Satu Akun</h3></div>
+                <div id="editStockHint" class="pa-edit-hint" hidden><i class="bi bi-pencil-square"></i> Mode edit stok. Ubah data akun, lalu tekan Simpan Perubahan.</div>
+                <div class="pa-form-grid">
+                    <div class="form-group full">
+                        <label for="sProduk">Pilih aplikasi / produk</label>
+                        <div class="pa-product-picker" id="sProdukPicker">
+                            <select id="sProduk" class="pa-hidden-select"><option value="">Memuat...</option></select>
+                        </div>
+                    </div>
+                    <div class="form-group"><label for="sEmail">Email / Username</label><input id="sEmail" placeholder="contoh@gmail.com" autocomplete="off"></div>
+                    <div class="form-group"><label for="sPass">Password</label><input id="sPass" placeholder="Masuk123@" autocomplete="off"></div>
+                    <div class="form-group"><label for="sProfil">Profil (opsional)</label><input id="sProfil" autocomplete="off"></div>
+                    <div class="form-group"><label for="sPin">PIN (opsional)</label><input id="sPin" autocomplete="off"></div>
+                    <div class="form-group"><label for="s2fa">2FA (opsional)</label><input id="s2fa" autocomplete="off"></div>
+                </div>
+                <div class="pa-actions" style="margin-top:14px">
+                    <button class="pa-btn green" id="btnAdd"><i class="bi bi-plus-circle-fill"></i> Tambah Stok</button>
+                    <button class="pa-btn ghost" id="btnCancelEdit" style="display:none">Batal Edit</button>
+                </div>
+            </div>
+
+            <div class="comic-panel">
+                <div class="card-header"><h3 class="comic-title">Tambah Banyak (satu baris satu akun)</h3></div>
+                <div class="form-group">
+                    <label for="bulk">Format: idproduk|email|password|profil|pin|2fa</label>
+                    <textarea id="bulk" placeholder="canva1b|contoh@gmail.com|Masuk123@|||&#10;canva1b|akun2@mail.com|Pass456!|profil1|1234|ABCD"></textarea>
+                    <div class="pa-hint">Kolom opsional boleh dikosongkan, atau isi "-" / "opsional". Jangan pakai karakter | di dalam password.</div>
+                </div>
+                <button class="pa-btn blue" id="btnBulk"><i class="bi bi-cloud-upload-fill"></i> Tambah Semua</button>
+                <div id="bulkResult" class="pa-hint" style="margin-top:.6rem;white-space:pre-line"></div>
+            </div>
+
+            <div class="comic-panel">
+                <div class="card-header">
+                    <h3 class="comic-title">Daftar Stok</h3>
+                    <div class="header-actions" style="display:flex;gap:9px;flex-wrap:wrap">
+                        <div class="pa-product-picker" id="fProdukPicker" style="min-width:190px;max-width:240px">
+                            <select id="fProduk" class="pa-hidden-select"><option value="">Semua produk</option></select>
+                        </div>
+                        <select id="fStatus" class="pa-btn ghost sm">
+                            <option value="available">Tersedia</option><option value="reserved">Dipesan</option>
+                            <option value="sold">Terjual</option><option value="">Semua status</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pa-stock-toolbar">
+                    <label class="pa-stock-selection"><input type="checkbox" id="checkAllStock" class="pa-check"> Pilih semua stok tersedia</label>
+                    <div class="pa-stock-actions">
+                        <span id="selectedStockCount" class="pa-stock-count">0 dipilih</span>
+                        <button class="pa-btn red sm" id="btnDeleteSelected" disabled><i class="bi bi-trash-fill"></i> Hapus yang dipilih</button>
+                    </div>
+                </div>
+                <div id="tbody" class="pa-stock-groups">
+                    <div class="pa-account-empty"><span class="spinner"></span> Memuat daftar stok...</div>
+                </div>
+                <div class="pa-hint">Menampilkan maksimal 300 data terbaru. Halaman bisa digeser ke bawah, sedangkan tabel detail akun bisa digeser ke samping. Centang akun tersedia untuk menghapus beberapa stok sekaligus.</div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/style/premium/premium-admin.js"></script>
+<script>
+document.getElementById('sidebar').innerHTML = PA.sidebar('/admin/addstok');
+const $ = PA.$;
+let productList = [];
+let stockItems = [];
+let editingStockId = null;
+
+function safeLogo(logo) {
+    return logo ? PA.logo(logo) : '<i class="bi bi-grid-1x2-fill"></i>';
+}
+
+function renderProductPicker(wrapperId, selectId, items, placeholder, selectedValue, onChange) {
+    const wrapper = $(wrapperId);
+    const select = $(selectId);
+    const currentItems = items || [];
+    select.innerHTML = (selectId === 'fProduk' ? '<option value="">Semua produk</option>' : '<option value="">Pilih produk...</option>') +
+        currentItems.map(p => `<option value="${PA.esc(p.productId)}">${PA.esc(p.productId)}</option>`).join('');
+    select.value = selectedValue || '';
+    const selected = currentItems.find(p => p.productId === select.value);
+    const currentLabel = selected ? `${selected.nama || selected.productId} (${selected.productId})` : placeholder;
+    wrapper.innerHTML = `
+        <select id="${selectId}" class="pa-hidden-select" aria-hidden="true">${select.innerHTML}</select>
+        <button type="button" class="pa-picker-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="pa-picker-current"><span class="pa-picker-logo">${selected ? safeLogo(selected.logo) : '<i class="bi bi-grid-1x2-fill"></i>'}</span><span>${PA.esc(currentLabel)}</span></span>
+            <i class="bi bi-chevron-down"></i>
+        </button>
+        <div class="pa-picker-menu" role="listbox">
+            <button type="button" class="pa-picker-option ${!select.value?'active':''}" data-value=""><span class="pa-picker-logo"><i class="bi bi-grid-1x2-fill"></i></span><span>${PA.esc(placeholder)}</span></button>
+            ${currentItems.map(p => `<button type="button" class="pa-picker-option ${p.productId===select.value?'active':''}" data-value="${PA.esc(p.productId)}"><span class="pa-picker-logo">${safeLogo(p.logo)}</span><span>${PA.esc(p.nama || p.productId)}<small>${PA.esc(p.productId)} · Stok tersedia: ${Number(p.stok?.available || 0)}</small></span></button>`).join('')}
+        </div>`;
+    const hiddenSelect = wrapper.querySelector('select');
+    const trigger = wrapper.querySelector('.pa-picker-trigger');
+    trigger.addEventListener('click', () => {
+        document.querySelectorAll('.pa-product-picker.open').forEach(el => { if (el !== wrapper) { el.classList.remove('open'); el.querySelector('.pa-picker-trigger')?.setAttribute('aria-expanded','false'); } });
+        wrapper.classList.toggle('open');
+        trigger.setAttribute('aria-expanded', wrapper.classList.contains('open') ? 'true' : 'false');
+    });
+    wrapper.querySelectorAll('.pa-picker-option').forEach(option => option.addEventListener('click', () => {
+        hiddenSelect.value = option.dataset.value || '';
+        wrapper.classList.remove('open');
+        trigger.setAttribute('aria-expanded','false');
+        renderProductPicker(wrapperId, selectId, currentItems, placeholder, hiddenSelect.value, onChange);
+        if (onChange) onChange(hiddenSelect.value);
+    }));
+}
+
+document.addEventListener('click', event => {
+    document.querySelectorAll('.pa-product-picker.open').forEach(wrapper => {
+        if (!wrapper.contains(event.target)) { wrapper.classList.remove('open'); wrapper.querySelector('.pa-picker-trigger')?.setAttribute('aria-expanded','false'); }
+    });
+});
+
+async function loadProducts() {
+    const r = await PA.api('/api/premium/admin/products');
+    productList = r.success && Array.isArray(r.data) ? r.data : [];
+    renderProductPicker('sProdukPicker', 'sProduk', productList, 'Pilih produk...', $('sProduk')?.value || '');
+    renderProductPicker('fProdukPicker', 'fProduk', productList, 'Semua produk', $('fProduk')?.value || '', loadStock);
+}
+
+function updateSelectedStockCount() {
+    const selected = document.querySelectorAll('[data-stock-check]:checked').length;
+    $('selectedStockCount').textContent = `${selected} dipilih`;
+    $('btnDeleteSelected').disabled = selected === 0;
+    const boxes = [...document.querySelectorAll('[data-stock-check]')];
+    $('checkAllStock').checked = boxes.length > 0 && boxes.every(box => box.checked);
+    $('checkAllStock').indeterminate = selected > 0 && selected < boxes.length;
+}
+
+async function loadStock() {
+    const q = new URLSearchParams();
+    if ($('fProduk')?.value) q.set('productId', $('fProduk').value);
+    if ($('fStatus').value) q.set('status', $('fStatus').value);
+    const r = await PA.api('/api/premium/admin/stock?' + q.toString());
+    const tb = $('tbody');
+    $('checkAllStock').checked = false;
+    $('checkAllStock').indeterminate = false;
+    if (!r.success) { tb.innerHTML = '<div class="pa-account-empty">' + PA.esc(r.message || 'Gagal memuat') + '</div>'; updateSelectedStockCount(); return; }
+    stockItems = Array.isArray(r.data) ? r.data : [];
+    if (!stockItems.length) { tb.innerHTML = '<div class="pa-account-empty">Tidak ada stok.</div>'; updateSelectedStockCount(); return; }
+    const pmap = Object.fromEntries(productList.map(p => [p.productId, p]));
+    const groups = {};
+    stockItems.forEach(item => (groups[item.productId] ||= []).push(item));
+    tb.innerHTML = Object.entries(groups).map(([pid, items]) => {
+        const p = pmap[pid] || {};
+        const available = items.filter(item => item.status === 'available').length;
+        const total = p.stok ? Number(p.stok.available || 0) + Number(p.stok.reserved || 0) + Number(p.stok.sold || 0) : items.length;
+        return `<details class="pa-stock-group">
+                <summary class="pa-stock-group-head">
+                    <span class="pa-stock-app"><span class="pa-stock-app-logo">${safeLogo(p.logo)}</span><span class="pa-stock-app-name">${PA.esc(p.nama || pid)}<small class="pa-stock-app-id">${PA.esc(pid)}</small></span></span>
+                    <span class="pa-stock-totals"><strong>Total stok: ${total}</strong><span>Tersedia: ${Number(p.stok?.available ?? available)}</span></span>
+                </summary>
+                <div class="pa-stock-group-body">
+                    <div class="pa-stock-group-tools">
+                        <button class="pa-btn sm blue" data-action="notify" data-id="${PA.esc(pid)}"><i class="bi bi-envelope-fill"></i> Kirim Notif ke Gmail Semua User</button>
+                    </div>
+                    <div class="pa-account-table-wrap">
+                        <table class="pa-account-table">
+                            <thead><tr><th>PILIH</th><th>EMAIL / USERNAME</th><th>PASSWORD</th><th>PROFIL</th><th>PIN</th><th>2FA</th><th>STATUS</th><th>AKSI</th></tr></thead>
+                            <tbody>
+                            ${items.map(item => `<tr>
+                                <td class="pa-table-check">${item.status === 'available' ? `<input type="checkbox" class="pa-check" data-stock-check value="${PA.esc(item._id)}" aria-label="Pilih stok ${PA.esc(item.email)}">` : '—'}</td>
+                                <td><span class="pa-table-email"><i class="bi bi-envelope-fill"></i><span>${PA.esc(item.email || '-')}</span></span></td>
+                                <td class="pa-table-value">${PA.esc(item.password || '-')}</td>
+                                <td class="pa-table-value">${PA.esc(item.profil || '-')}</td>
+                                <td class="pa-table-value">${PA.esc(item.pin || '-')}</td>
+                                <td class="pa-table-value">${PA.esc(item.twofa || '-')}</td>
+                                <td class="pa-table-status"><span class="pa-account-status ${PA.esc(item.status || '')}">${PA.esc(item.status || 'unknown')}</span></td>
+                                <td><div class="pa-account-actions">
+                                    <button class="pa-btn sm blue" data-action="edit" data-id="${PA.esc(item._id)}" title="Edit detail akun"><i class="bi bi-pencil-fill"></i></button>
+                                    ${item.status === 'available' ? `<button class="pa-btn sm red" data-action="delete" data-id="${PA.esc(item._id)}" title="Hapus akun"><i class="bi bi-trash-fill"></i></button>` : ''}
+                                </div></td>
+                            </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>`;
+    }).join('');
+    updateSelectedStockCount();
+}
+
+async function notifyStock(id) {
+    if (!confirm('Kirim email pemberitahuan stok ke seluruh pengguna terdaftar?')) return;
+    const r = await PA.api('/api/premium/admin/stock/notify/' + encodeURIComponent(id), { method: 'POST' });
+    PA.toast(r.message || 'Selesai', 6000);
+}
+
+async function delStock(id) {
+    if (!confirm('Hapus stok ini?')) return;
+    const r = await PA.api('/api/premium/admin/stock/' + encodeURIComponent(id), { method: 'DELETE' });
+    PA.toast(r.message || (r.success ? 'Dihapus' : 'Gagal'));
+    if (r.success) { await loadProducts(); await loadStock(); }
+}
+
+function resetStockForm() {
+    editingStockId = null;
+    ['sEmail','sPass','sProfil','sPin','s2fa'].forEach(id => $(id).value = '');
+    $('stockFormTitle').textContent = 'Tambah Satu Akun';
+    $('btnAdd').innerHTML = '<i class="bi bi-plus-circle-fill"></i> Tambah Stok';
+    $('btnCancelEdit').style.display = 'none';
+    $('editStockHint').hidden = true;
+    $('sProdukPicker').style.opacity = '1';
+}
+
+async function editStock(id) {
+    let item = stockItems.find(stock => String(stock._id) === String(id));
+    if (!item) {
+        const r = await PA.api('/api/premium/admin/stock');
+        item = (r.data || []).find(stock => String(stock._id) === String(id));
+    }
+    if (!item) return PA.toast('Data stok tidak ditemukan. Muat ulang halaman.');
+    editingStockId = id;
+    renderProductPicker('sProdukPicker', 'sProduk', productList, 'Pilih produk...', item.productId);
+    $('sEmail').value = item.email || '';
+    $('sPass').value = item.password || '';
+    $('sProfil').value = item.profil || '';
+    $('sPin').value = item.pin || '';
+    $('s2fa').value = item.twofa || '';
+    $('stockFormTitle').textContent = 'Edit Akun Stok';
+    $('btnAdd').innerHTML = '<i class="bi bi-save-fill"></i> Simpan Perubahan';
+    $('btnCancelEdit').style.display = '';
+    $('editStockHint').hidden = false;
+    $('sProdukPicker').style.opacity = '1';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('btnCancelEdit').addEventListener('click', resetStockForm);
+$('btnAdd').addEventListener('click', async () => {
+    const item = {
+        productId: $('sProduk').value, email: $('sEmail').value.trim(), password: $('sPass').value.trim(),
+        profil: $('sProfil').value.trim(), pin: $('sPin').value.trim(), twofa: $('s2fa').value.trim(),
+    };
+    if (!item.productId || !item.email || !item.password) return PA.toast('Pilih produk, lalu isi email dan password.');
+    $('btnAdd').disabled = true;
+    try {
+        // Edit memakai PUT pada endpoint stok yang sama; backend perlu menyediakan route PUT untuk menyimpan perubahan akun.
+        const r = editingStockId
+            ? await PA.api('/api/premium/admin/stock/' + encodeURIComponent(editingStockId), { method: 'PUT', body: { item } })
+            : await PA.api('/api/premium/admin/stock/add', { method: 'POST', body: { item } });
+        PA.toast((r.errors && r.errors.length ? r.errors[0] : '') || r.message || (r.success ? 'Berhasil' : 'Gagal'));
+        if (editingStockId ? r.success || r.updated : r.added || r.success) {
+            resetStockForm(); await loadProducts(); await loadStock();
+        }
+    } catch (error) { PA.toast(error.message || 'Gagal menyimpan stok.'); }
+    finally { $('btnAdd').disabled = false; }
+});
+
+$('btnBulk').addEventListener('click', async () => {
+    const bulk = $('bulk').value;
+    if (!bulk.trim()) return PA.toast('Isi dulu datanya.');
+    $('btnBulk').disabled = true;
+    try {
+        const r = await PA.api('/api/premium/admin/stock/add', { method: 'POST', body: { bulk } });
+        $('bulkResult').textContent = (r.message || '') + (r.failed ? `\n${r.failed} baris gagal:\n` + (r.errors || []).join('\n') : '');
+        PA.toast(r.message || 'Selesai');
+        if (r.added) { if (!r.failed) $('bulk').value = ''; await loadProducts(); await loadStock(); }
+    } catch (error) { PA.toast(error.message || 'Gagal menambahkan stok.'); }
+    finally { $('btnBulk').disabled = false; }
+});
+
+$('tbody').addEventListener('change', event => {
+    if (event.target.matches('[data-stock-check]')) updateSelectedStockCount();
+});
+$('tbody').addEventListener('click', event => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const { action, id } = button.dataset;
+    if (action === 'notify') notifyStock(id);
+    if (action === 'delete') delStock(id);
+    if (action === 'edit') editStock(id);
+});
+$('checkAllStock').addEventListener('change', event => {
+    document.querySelectorAll('[data-stock-check]').forEach(box => box.checked = event.target.checked);
+    updateSelectedStockCount();
+});
+$('btnDeleteSelected').addEventListener('click', async () => {
+    const ids = [...document.querySelectorAll('[data-stock-check]:checked')].map(box => box.value);
+    if (!ids.length) return PA.toast('Pilih stok yang akan dihapus.');
+    if (!confirm(`Hapus ${ids.length} stok yang dipilih sekaligus?`)) return;
+    $('btnDeleteSelected').disabled = true;
+    let success = 0, failed = 0;
+    for (const id of ids) {
+        try {
+            const result = await PA.api('/api/premium/admin/stock/' + encodeURIComponent(id), { method: 'DELETE' });
+            if (result.success) success++; else failed++;
+        } catch (_) { failed++; }
+    }
+    PA.toast(`${success} stok berhasil dihapus${failed ? `, ${failed} gagal` : ''}.`, 6000);
+    await loadProducts(); await loadStock();
+});
+$('fStatus').addEventListener('change', loadStock);
+
+(async function init() {
+    try { await loadProducts(); await loadStock(); }
+    catch (error) { PA.toast(error.message || 'Gagal memuat halaman stok.'); }
+})();
+</script>
+</body>
+</html>

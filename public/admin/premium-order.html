@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Premium - Xs-Pedia Comic Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style/premium/premium-admin.css">
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="page-wrapper">
+    <nav class="sidebar" id="sidebar"></nav>
+    <div class="content-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Menu"><i class="bi bi-list"></i></button>
+                <span class="comic-title" style="font-size: 1.3rem;">Order Premium</span>
+            </div>
+            <span class="caption-tag"><i class="bi bi-box-seam-fill"></i> Aplikasi Premium</span>
+        </header>
+        <main class="main-content">
+
+            <div class="page-header">
+                <h1 class="page-heading comic-title">Order Premium</h1>
+            </div>
+            <div class="comic-panel">
+                <div class="card-header"><h3 class="comic-title">History Order Aplikasi Premium</h3>
+                    <div class="header-actions">
+                        <select id="fStatus" class="pa-btn ghost sm">
+                            <option value="">Semua status</option><option value="success">Sukses</option>
+                            <option value="pending">Pending</option><option value="cancelled">Dibatalkan</option>
+                            <option value="expired">Kedaluwarsa</option><option value="failed">Gagal</option></select>
+                        <button class="pa-btn blue sm" id="btnReload"><i class="bi bi-arrow-clockwise"></i> Muat ulang</button>
+                    </div></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Order ID</th><th>User</th><th>Produk</th><th>Jml</th><th>Total</th><th>Status</th><th>Email</th><th>Waktu</th><th>Detail</th></tr></thead>
+                        <tbody id="tbody"><tr><td colspan="9" class="pa-empty"><span class="spinner"></span></td></tr></tbody>
+                    </table>
+                </div>
+                <div class="pa-hint">Menampilkan maksimal 300 order terbaru.</div>
+            </div>
+
+        </main>
+    </div>
+</div>
+<script src="/style/premium/premium-admin.js"></script>
+<script>
+document.getElementById('sidebar').innerHTML = PA.sidebar('/admin/premium-order');
+
+const $ = PA.$;
+let orders = [];
+const stCls = { success: 'ok', pending: 'wait', cancelled: 'bad', expired: 'bad', failed: 'bad' };
+const stTxt = { success: 'Sukses', pending: 'Pending', cancelled: 'Batal', expired: 'Expired', failed: 'Gagal' };
+const mailTxt = (s) => s === 'sent' ? '✔' : s === 'failed' ? '✖' : '-';
+
+function accHtml(o) {
+    if (o.status !== 'success' || !o.accounts || !o.accounts.length) return '';
+    return o.accounts.map((a, i) => `<div class="pa-acc"><b>#${i + 1}</b> <span class="pa-mono">${PA.esc(a.email)} | ${PA.esc(a.password)}${a.profil ? ' | profil: ' + PA.esc(a.profil) : ''}${a.pin ? ' | pin: ' + PA.esc(a.pin) : ''}${a.twofa ? ' | 2fa: ' + PA.esc(a.twofa) : ''}</span></div>`).join('');
+}
+
+function toggleDetail(id) {
+    const row = document.getElementById('d-' + id);
+    if (row) row.style.display = row.style.display === 'none' ? '' : 'none';
+}
+
+async function resend(id) {
+    if (!confirm('Kirim ulang email detail akun ke user dan admin?')) return;
+    const r = await PA.api('/api/premium/admin/orders/resend', { method: 'POST', body: { orderId: id } });
+    PA.toast(r.message || 'Selesai');
+    load();
+}
+
+async function load() {
+    const q = $('fStatus').value ? '?status=' + encodeURIComponent($('fStatus').value) : '';
+    const r = await PA.api('/api/premium/admin/orders' + q);
+    const tb = $('tbody');
+    if (!r.success) { tb.innerHTML = '<tr><td colspan="9" class="pa-empty">' + PA.esc(r.message || 'Gagal memuat') + '</td></tr>'; return; }
+    orders = r.data;
+    if (!orders.length) { tb.innerHTML = '<tr><td colspan="9" class="pa-empty">Belum ada order.</td></tr>'; return; }
+    tb.innerHTML = orders.map(o => `
+        <tr>
+            <td class="pa-mono">${PA.esc(o.orderId)}</td>
+            <td><b>${PA.esc(o.username)}</b><div class="pa-hint">${PA.esc(o.userEmail || '')}</div></td>
+            <td>${PA.esc(o.nama)}<div class="pa-hint pa-mono">${PA.esc(o.productId)}</div></td>
+            <td>${o.qty}</td>
+            <td>${PA.rupiah(o.total)}</td>
+            <td><span class="pa-badge ${stCls[o.status] || 'zero'}">${stTxt[o.status] || PA.esc(o.status)}</span></td>
+            <td>${o.status === 'success' ? `user ${mailTxt(o.emailUserStatus)} / admin ${mailTxt(o.emailAdminStatus)}` : '-'}</td>
+            <td>${PA.fmtDate(o.createdAt)}</td>
+            <td><div class="pa-actions">
+                ${o.status === 'success' ? `<button class="pa-btn sm blue" onclick="toggleDetail('${o.orderId}')"><i class="bi bi-eye-fill"></i></button>
+                <button class="pa-btn sm" onclick="resend('${o.orderId}')" title="Kirim ulang email"><i class="bi bi-envelope-arrow-up-fill"></i></button>` : ''}
+            </div></td>
+        </tr>
+        ${o.status === 'success' ? `<tr id="d-${o.orderId}" style="display:none"><td colspan="9">${accHtml(o)}</td></tr>` : ''}`).join('');
+}
+
+$('fStatus').addEventListener('change', load);
+$('btnReload').addEventListener('click', load);
+load();
+
+</script>
+</body>
+</html>
