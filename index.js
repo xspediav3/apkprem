@@ -144,16 +144,23 @@ const pendingRegisterSchema = new mongoose.Schema({
   otpCodeExpired: Date,
   createdAt: { type: Date, default: Date.now, expires: 900 },
 });
-const PendingRegister = mongoose.model("PendingRegister", pendingRegisterSchema);
+const PendingRegister =
+  mongoose.models.PendingRegister || mongoose.model("PendingRegister", pendingRegisterSchema);
 
-const User = mongoose.model("User", userSchema);
+const User = mongoose.models.User || mongoose.model("User", userSchema);
 
 const settingSchema = new mongoose.Schema({
   key: { type: String, unique: true },
   value: mongoose.Schema.Types.Mixed,
   updatedAt: Date,
 });
-const Setting = mongoose.model("Setting", settingSchema);
+const Setting = mongoose.models.Setting || mongoose.model("Setting", settingSchema);
+
+// Koleksi OTP admin (dipakai endpoint/admin.js). Sebelumnya model ini tidak pernah dibuat,
+// sehingga fitur cek OTP di panel admin selalu error.
+const Otp =
+  mongoose.models.Otp ||
+  mongoose.model("Otp", new mongoose.Schema({}, { strict: false, collection: "otps" }));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -3042,7 +3049,8 @@ module.exports = {
   resolveChibiImageUrl,
   escapeHtml,
   hasWebhookConfig,
-  hasSmtpConfig
+  hasSmtpConfig,
+  Otp,
 };
 app.use("/h2h", require("./endpoint/api"));
 app.use("/api/deposit", require("./endpoint/deposit"));
