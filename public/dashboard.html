@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dashboard XS-Pedia - saldo QRIS, aplikasi premium, dan riwayat pesanan Anda dalam satu tempat.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#16A34A">
+    <title>Dashboard - XS-Pedia</title>
+    <link rel="icon" type="image/png" href="/media/logo.png">
+    <link rel="shortcut icon" type="image/png" href="/media/logo.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/media/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --green-50: #ecfdf3;
+            --green-100: #dcfce7;
+            --green-500: #22c55e;
+            --green-600: #16a34a;
+            --green-700: #15803d;
+            --ink: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --surface: #ffffff;
+            --body-bg: #f2fbf4;
+            --warn-bg: #fef9c3;
+            --warn-ink: #854d0e;
+            --ok-bg: #dcfce7;
+            --ok-ink: #166534;
+            --bad-bg: #fee2e2;
+            --bad-ink: #991b1b;
+            --info-bg: #e0f2fe;
+            --info-ink: #075985;
+            --radius: 16px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --ink: #e5e7eb;
+                --muted: #9ca3af;
+                --line: #1f2937;
+                --surface: #111827;
+                --body-bg: #0b1410;
+                --green-50: #052e16;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --ink: #e5e7eb;
+            --muted: #9ca3af;
+            --line: #1f2937;
+            --surface: #111827;
+            --body-bg: #0b1410;
+            --green-50: #052e16;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: var(--body-bg);
+            color: var(--ink);
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, .brand {
+            font-family: "Poppins", "Manrope", sans-serif;
+        }
+
+        a { color: var(--green-700); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .wrap {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        /* Header */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+        }
+        .topbar .wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 60px;
+            gap: 12px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--ink);
+            min-width: 0;
+        }
+        .brand img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+        .logout-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--bad-ink);
+            background: var(--bad-bg);
+            flex-shrink: 0;
+        }
+        .logout-link:hover { text-decoration: none; filter: brightness(0.97); }
+
+        main { padding: 16px 0 32px; }
+
+        .stack > * + * { margin-top: 16px; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px;
+            min-width: 0;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .card-head h2 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .more-link { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+
+        /* Greeting */
+        .greeting h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .greeting p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        /* Balance */
+        .balance {
+            background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+            color: #fff;
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .balance::after {
+            content: "";
+            position: absolute;
+            right: -40px;
+            top: -40px;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .balance .label {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .balance .amount {
+            font-family: "Poppins", sans-serif;
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin: 6px 0 14px;
+            overflow-wrap: anywhere;
+        }
+        .balance .amount.is-loading { opacity: 0.6; }
+        .btn-light-green {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: #fff;
+            color: var(--green-700);
+            font-weight: 700;
+            font-size: 0.95rem;
+            position: relative;
+            z-index: 1;
+        }
+        .btn-light-green:hover { text-decoration: none; filter: brightness(0.97); }
+        .muted-note { font-size: 0.8rem; opacity: 0.9; margin: 8px 0 0; position: relative; z-index: 1; }
+
+        /* Quick actions */
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .action {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 14px 6px;
+            border-radius: 14px;
+            background: var(--green-50);
+            color: var(--green-700);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-align: center;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        .action i { font-size: 1.35rem; }
+        .action:hover { text-decoration: none; filter: brightness(0.97); }
+        .action.is-full { grid-column: span 3; }
+        @media (min-width: 560px) {
+            .actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            .action.is-full { grid-column: auto; }
+        }
+
+        /* Lists */
+        .list { list-style: none; margin: 0; padding: 0; }
+        .list li {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 12px 0;
+            border-top: 1px solid var(--line);
+            min-width: 0;
+        }
+        .list li:first-child { border-top: none; padding-top: 0; }
+        .list li:last-child { padding-bottom: 0; }
+
+        .item-icon {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: var(--green-100);
+            color: var(--green-700);
+        }
+        .item-body { flex: 1; min-width: 0; }
+        .item-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            overflow-wrap: anywhere;
+            margin: 0;
+        }
+        .item-sub {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin: 2px 0 0;
+            overflow-wrap: anywhere;
+        }
+        .item-text {
+            font-size: 0.875rem;
+            margin: 2px 0 0;
+            overflow-wrap: anywhere;
+        }
+        .item-end { text-align: right; flex-shrink: 0; }
+        .item-price { font-weight: 700; font-size: 0.9rem; white-space: nowrap; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+            margin-top: 4px;
+        }
+        .badge-success { background: var(--ok-bg); color: var(--ok-ink); }
+        .badge-pending { background: var(--warn-bg); color: var(--warn-ink); }
+        .badge-bad { background: var(--bad-bg); color: var(--bad-ink); }
+        .badge-neutral { background: var(--info-bg); color: var(--info-ink); }
+
+        .tipe-info { background: var(--info-bg); color: var(--info-ink); }
+        .tipe-success { background: var(--ok-bg); color: var(--ok-ink); }
+        .tipe-warning { background: var(--warn-bg); color: var(--warn-ink); }
+        .tipe-danger { background: var(--bad-bg); color: var(--bad-ink); }
+
+        /* States */
+        .state {
+            text-align: center;
+            padding: 18px 8px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+        .state i {
+            display: block;
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+            color: var(--green-600);
+        }
+        .state.is-error i { color: #dc2626; }
+        .state a { font-weight: 700; }
+
+        .skeleton {
+            height: 14px;
+            border-radius: 6px;
+            background: var(--line);
+            margin: 10px 0;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .footer-note {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.8rem;
+            margin-top: 24px;
+        }
+
+        @media (max-width: 360px) {
+            .wrap { padding: 0 16px; }
+            .brand span { font-size: 1rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .skeleton { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="wrap">
+            <a class="brand" href="/dashboard">
+                <img src="/media/logo.png" alt="Logo XS-Pedia">
+                <span>XS-Pedia</span>
+            </a>
+            <a class="logout-link" href="/auth/logout">
+                <i class="bi bi-box-arrow-right"></i> Keluar
+            </a>
+        </div>
+    </header>
+
+    <main>
+        <div class="wrap stack">
+
+            <section class="card greeting" aria-live="polite">
+                <h1 id="greetingText">Halo, selamat datang</h1>
+                <p id="greetingSub">Memuat data akun Anda...</p>
+            </section>
+
+            <section class="card balance">
+                <div class="label"><i class="bi bi-wallet2"></i> Saldo QRIS</div>
+                <div class="amount is-loading" id="balanceAmount">Rp ...</div>
+                <a class="btn-light-green" href="/deposit">
+                    <i class="bi bi-plus-circle"></i> Deposit
+                </a>
+                <p class="muted-note" id="balanceNote">Saldo digunakan untuk pembelian aplikasi premium.</p>
+            </section>
+
+            <nav class="card" aria-label="Menu cepat">
+                <div class="actions">
+                    <a class="action" href="/premium"><i class="bi bi-grid-fill"></i>Aplikasi Premium</a>
+                    <a class="action" href="/premium-history"><i class="bi bi-clock-history"></i>Riwayat Premium</a>
+                    <a class="action" href="/mutation-deposit"><i class="bi bi-arrow-left-right"></i>Mutasi Deposit</a>
+                    <a class="action" href="/profile"><i class="bi bi-person-circle"></i>Profil</a>
+                    <a class="action" href="/docs"><i class="bi bi-book"></i>Dokumentasi</a>
+                </div>
+            </nav>
+
+            <section class="card" aria-labelledby="ordersTitle">
+                <div class="card-head">
+                    <h2 id="ordersTitle">Pesanan Premium Terbaru</h2>
+                    <a class="more-link" href="/premium-history">Lihat semua</a>
+                </div>
+                <div id="ordersBox">
+                    <div class="skeleton"></div>
+                    <div class="skeleton" style="width: 70%"></div>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="notifTitle">
+                <div class="card-head">
+                    <h2 id="notifTitle">Notifikasi</h2>
+                </div>
+                <div id="notifBox">
+                    <div class="skeleton"></div>
+                    <div class="skeleton" style="width: 60%"></div>
+                </div>
+            </section>
+
+            <p class="footer-note">&copy; XS-Pedia</p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            "use strict";
+
+            var ALLOWED_LINKS = {
+                "/dashboard": true,
+                "/premium": true,
+                "/premium-history": true,
+                "/mutation-deposit": true,
+                "/profile": true,
+                "/deposit": true,
+                "/docs": true
+            };
+
+            var STATUS_LABEL = {
+                pending: { text: "Menunggu bayar", cls: "badge-pending" },
+                success: { text: "Berhasil", cls: "badge-success" },
+                expired: { text: "Kedaluwarsa", cls: "badge-bad" },
+                cancelled: { text: "Dibatalkan", cls: "badge-bad" },
+                failed: { text: "Gagal", cls: "badge-bad" }
+            };
+
+            var rupiah = new Intl.NumberFormat("id-ID", {
+                style: "currency",
+                currency: "IDR",
+                maximumFractionDigits: 0
+            });
+
+            function $(id) { return document.getElementById(id); }
+
+            function esc(value) {
+                var div = document.createElement("div");
+                div.textContent = value == null ? "" : String(value);
+                return div.innerHTML;
+            }
+
+            function formatDate(value) {
+                if (!value) return "";
+                var d = new Date(value);
+                if (isNaN(d.getTime())) return "";
+                try {
+                    return d.toLocaleString("id-ID", {
+                        timeZone: "Asia/Jakarta",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    });
+                } catch (e) {
+                    return d.toLocaleString("id-ID");
+                }
+            }
+
+            function setState(box, html) {
+                box.innerHTML = html;
+            }
+
+            function stateHtml(icon, text, isError) {
+                return '<div class="state' + (isError ? " is-error" : "") + '">' +
+                    '<i class="bi ' + icon + '"></i>' + esc(text) + '</div>';
+            }
+
+            // Fetch JSON; resolves to parsed body or null on any failure (including a redirect to login HTML).
+            function getJson(url) {
+                return fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
+                    .then(function (res) {
+                        var type = res.headers.get("content-type") || "";
+                        if (!res.ok || type.indexOf("application/json") === -1) {
+                            return null;
+                        }
+                        return res.json();
+                    })
+                    .catch(function () { return null; });
+            }
+
+            // Greeting
+            function loadProfile() {
+                getJson("/profile/users").then(function (body) {
+                    try {
+                        var user = body && body.success && body.user ? body.user : null;
+                        if (!user) {
+                            $("greetingSub").textContent = "Selamat datang kembali di XS-Pedia.";
+                            return;
+                        }
+                        var name = user.fullname || user.username || "";
+                        $("greetingText").textContent = name ? "Halo, " + name : "Halo, selamat datang";
+                        $("greetingSub").textContent = user.username
+                            ? "@" + user.username
+                            : "Selamat datang kembali di XS-Pedia.";
+                    } catch (e) {
+                        $("greetingSub").textContent = "Gagal memuat data akun.";
+                    }
+                });
+            }
+
+            // Saldo QRIS
+            function loadBalance() {
+                var amount = $("balanceAmount");
+                getJson("/api/premium/balance").then(function (body) {
+                    try {
+                        var qris = body && body.success && body.data ? Number(body.data.qris) : NaN;
+                        if (isNaN(qris)) {
+                            amount.textContent = "Tidak tersedia";
+                            $("balanceNote").textContent = "Saldo belum bisa dimuat. Coba muat ulang halaman.";
+                        } else {
+                            amount.textContent = rupiah.format(qris);
+                            $("balanceNote").textContent = "Saldo digunakan untuk pembelian aplikasi premium.";
+                        }
+                    } catch (e) {
+                        amount.textContent = "Tidak tersedia";
+                    } finally {
+                        amount.classList.remove("is-loading");
+                    }
+                });
+            }
+
+            // Recent premium orders
+            function renderOrders(list) {
+                var box = $("ordersBox");
+                if (!list.length) {
+                    setState(box, stateHtml("bi-bag", "Belum ada pesanan premium. Yuk, mulai dari menu Aplikasi Premium.", false));
+                    return;
+                }
+                var html = '<ul class="list">';
+                list.slice(0, 5).forEach(function (o) {
+                    var st = STATUS_LABEL[String(o.status || "").toLowerCase()] ||
+                        { text: esc(o.status || "-"), cls: "badge-neutral" };
+                    var qty = Number(o.qty) || 1;
+                    html += '<li>' +
+                        '<div class="item-icon"><i class="bi bi-box-seam"></i></div>' +
+                        '<div class="item-body">' +
+                            '<p class="item-title">' + esc(o.nama || "Produk") + '</p>' +
+                            '<p class="item-sub">' + esc(qty) + ' item &middot; ' + esc(formatDate(o.createdAt)) + '</p>' +
+                            '<span class="badge ' + st.cls + '">' + esc(st.text) + '</span>' +
+                        '</div>' +
+                        '<div class="item-end">' +
+                            '<div class="item-price">' + esc(rupiah.format(Number(o.total) || 0)) + '</div>' +
+                        '</div>' +
+                    '</li>';
+                });
+                html += "</ul>";
+                setState(box, html);
+            }
+
+            function loadOrders() {
+                getJson("/api/premium/history").then(function (body) {
+                    try {
+                        if (!body || !body.success || !Array.isArray(body.data)) {
+                            setState($("ordersBox"), stateHtml("bi-exclamation-circle",
+                                "Riwayat pesanan belum bisa dimuat. Coba lagi nanti.", true));
+                            return;
+                        }
+                        renderOrders(body.data);
+                    } catch (e) {
+                        setState($("ordersBox"), stateHtml("bi-exclamation-circle",
+                            "Riwayat pesanan belum bisa dimuat.", true));
+                    }
+                });
+            }
+
+            // Notifications
+            function renderNotifs(list) {
+                var box = $("notifBox");
+                if (!list.length) {
+                    setState(box, stateHtml("bi-bell-slash", "Belum ada notifikasi.", false));
+                    return;
+                }
+                var html = '<ul class="list">';
+                list.slice(0, 5).forEach(function (n) {
+                    var tipe = String(n.tipe || "info").toLowerCase();
+                    var cls = ["info", "success", "warning", "danger"].indexOf(tipe) !== -1 ? tipe : "info";
+                    var link = n.url && ALLOWED_LINKS[n.url] ? n.url : "";
+                    var title = esc(n.judul || "Notifikasi");
+                    html += '<li>' +
+                        '<div class="item-icon tipe-' + cls + '"><i class="bi bi-bell"></i></div>' +
+                        '<div class="item-body">' +
+                            '<p class="item-title">' +
+                                (link ? '<a href="' + esc(link) + '">' + title + '</a>' : title) +
+                            '</p>' +
+                            '<p class="item-text">' + esc(n.pesan || "") + '</p>' +
+                            '<p class="item-sub">' + esc(formatDate(n.created_at)) + '</p>' +
+                        '</div>' +
+                    '</li>';
+                });
+                html += "</ul>";
+                setState(box, html);
+            }
+
+            function loadNotifs() {
+                getJson("/api/notif").then(function (body) {
+                    try {
+                        if (!body || !body.success || !Array.isArray(body.data)) {
+                            setState($("notifBox"), stateHtml("bi-exclamation-circle",
+                                "Notifikasi belum bisa dimuat.", true));
+                            return;
+                        }
+                        renderNotifs(body.data);
+                    } catch (e) {
+                        setState($("notifBox"), stateHtml("bi-exclamation-circle",
+                            "Notifikasi belum bisa dimuat.", true));
+                    }
+                });
+            }
+
+            loadProfile();
+            loadBalance();
+            loadOrders();
+            loadNotifs();
+        })();
+    </script>
+</body>
+</html>

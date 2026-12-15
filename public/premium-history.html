@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History Aplikasi Premium</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Poppins:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style/premium/premium-user.css">
+    <style>
+        :root {
+            --comic-ink: #111111;
+            --comic-paper: #fdf8e7;
+            --comic-yellow: #ffd426;
+            --comic-cyan: #22d3ee;
+            --comic-green: #22c55e;
+            --comic-shadow: 4px 4px 0 #111111;
+            --comic-shadow-sm: 3px 3px 0 #111111;
+        }
+        body.comic-history {
+            background-color: var(--comic-paper) !important;
+            background-image: radial-gradient(rgba(17, 17, 17, 0.22) 1.35px, transparent 1.35px) !important;
+            background-size: 16px 16px !important;
+            color: var(--comic-ink);
+            font-family: 'Manrope', 'Comic Neue', sans-serif;
+        }
+        body.comic-history .pu-top {
+            background: var(--comic-yellow) !important;
+            border-bottom: 3.5px solid var(--comic-ink) !important;
+            box-shadow: 0 4px 0 var(--comic-ink);
+        }
+        body.comic-history .pu-top h1 {
+            font-family: 'Bangers', 'Poppins', sans-serif !important;
+            letter-spacing: 1.2px;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            color: var(--comic-ink);
+        }
+        body.comic-history .pu-iconbtn {
+            background: #ffffff !important;
+            color: var(--comic-ink) !important;
+            border: 2.5px solid var(--comic-ink) !important;
+            box-shadow: var(--comic-shadow-sm) !important;
+            border-radius: 12px !important;
+        }
+        body.comic-history .pu-tabs {
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        body.comic-history .pu-tab {
+            background: #ffffff !important;
+            color: var(--comic-ink) !important;
+            border: 2.5px solid var(--comic-ink) !important;
+            box-shadow: var(--comic-shadow-sm) !important;
+            border-radius: 12px !important;
+            font-weight: 800;
+        }
+        body.comic-history .pu-tab.active {
+            background: var(--comic-cyan) !important;
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 var(--comic-ink) !important;
+        }
+        body.comic-history .pu-card {
+            background: #ffffff !important;
+            border: 3px solid var(--comic-ink) !important;
+            box-shadow: var(--comic-shadow) !important;
+            border-radius: 16px !important;
+        }
+        body.comic-history .pu-price {
+            background: var(--comic-yellow);
+            color: var(--comic-ink);
+            border: 2px solid var(--comic-ink);
+            box-shadow: 2px 2px 0 var(--comic-ink);
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: 800;
+        }
+        body.comic-history .pu-btn {
+            background: var(--comic-green) !important;
+            color: var(--comic-ink) !important;
+            border: 2.5px solid var(--comic-ink) !important;
+            box-shadow: var(--comic-shadow-sm) !important;
+            border-radius: 12px !important;
+            font-weight: 800 !important;
+            text-transform: uppercase;
+        }
+        body.comic-history .pu-btn.ghost {
+            background: var(--comic-cyan) !important;
+            color: var(--comic-ink) !important;
+        }
+        /* Kotak detail akun di history dibuat ringkas & simpel */
+        .comic-hist-detail {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: var(--comic-paper);
+            border: 2px solid var(--comic-ink);
+            box-shadow: 2px 2px 0 var(--comic-ink);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+        .comic-hist-snk {
+            margin-top: 6px;
+            padding: 6px 8px;
+            background: #fef08a;
+            border: 2px solid var(--comic-ink);
+            border-radius: 8px;
+            font-size: 0.76rem;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body class="comic-history">
+<header class="pu-top">
+    <a class="pu-iconbtn" href="/premium" aria-label="Kembali"><i class="bi bi-arrow-left"></i></a>
+    <h1>History Aplikasi Premium</h1>
+    <button class="pu-iconbtn" id="btnReload" aria-label="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
+</header>
+<main class="pu-wrap">
+    <div class="pu-tabs" id="tabs">
+        <button class="pu-tab active" data-f="">Semua</button>
+        <button class="pu-tab" data-f="success">Sukses</button>
+        <button class="pu-tab" data-f="pending">Menunggu</button>
+        <button class="pu-tab" data-f="closed">Batal/Gagal</button>
+    </div>
+    <div id="list"><div class="pu-empty"><span class="pu-spin"></span></div></div>
+</main>
+<script src="/style/premium/premium-user.js"></script>
+<script>
+const { esc, rupiah, fmtDate, api, statusBadge, accountsHtml } = PU;
+let all = [];
+let filter = '';
+
+function visible() {
+    if (!filter) return all;
+    if (filter === 'closed') return all.filter(o => ['cancelled', 'expired', 'failed'].includes(o.status));
+    return all.filter(o => o.status === filter);
+}
+
+function render() {
+    const list = visible();
+    const box = document.getElementById('list');
+    if (!list.length) { box.innerHTML = '<div class="pu-empty">Belum ada order.</div>'; return; }
+    box.innerHTML = '<div class="pu-list">' + list.map(o => `
+        <div class="pu-card" style="cursor:default">
+            <div class="pu-oc">
+                <div class="pu-ocrow"><b>${esc(o.nama)} × ${o.qty}</b>${statusBadge(o.status)}</div>
+                <div class="pu-sub">${esc(o.orderId)} · ${fmtDate(o.createdAt)}</div>
+                <div class="pu-ocrow"><span class="pu-sub">Total</span><span class="pu-price">${rupiah(o.total)}</span></div>
+                ${o.status === 'pending' ? `<button type="button" class="pu-btn block" data-qr="${esc(o.orderId)}">Tampilkan QRIS</button>` : ''}
+                ${o.status === 'success' ? `
+                    <button type="button" class="pu-btn ghost block" data-acc="${esc(o.orderId)}">Lihat detail akun</button>
+                    <div id="acc-${esc(o.orderId)}" class="comic-hist-detail" style="display:none">
+                        ${accountsHtml(o.accounts)}
+                        ${o.snk ? `<div class="comic-hist-snk"><b>SNK</b>
+${esc(o.snk)}</div>` : ''}
+                        <div class="pu-sub" style="margin-top:6px">${o.emailUserStatus === 'sent' ? '✉️ Detail juga sudah dikirim ke email kamu.' : 'Email belum terkirim. Hubungi admin jika perlu.'}</div>
+                    </div>` : ''}
+            </div>
+        </div>`).join('') + '</div>';
+    box.querySelectorAll('[data-qr]').forEach(b => b.addEventListener('click', () => PU.openQris(b.dataset.qr, load)));
+    box.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => {
+        const el = document.getElementById('acc-' + b.dataset.acc);
+        el.style.display = el.style.display === 'none' ? '' : 'none';
+    }));
+}
+
+async function load() {
+    const r = await api('/api/premium/history');
+    if (!r.success) { document.getElementById('list').innerHTML = '<div class="pu-empty">' + esc(r.message || 'Gagal memuat') + '</div>'; return; }
+    all = r.data || [];
+    render();
+}
+
+document.getElementById('tabs').addEventListener('click', (e) => {
+    const t = e.target.closest('.pu-tab');
+    if (!t) return;
+    document.querySelectorAll('.pu-tab').forEach(x => x.classList.toggle('active', x === t));
+    filter = t.dataset.f;
+    render();
+});
+document.getElementById('btnReload').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

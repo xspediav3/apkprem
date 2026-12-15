@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lupa Kata Sandi - XS-Pedia</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --ink: #111827;
+            --bg: #e0f2fe;
+            --paper: #ffffff;
+            --blue: #2563eb;
+            --blue-dark: #1d4ed8;
+            --yellow: #facc15;
+            --green: #16a34a;
+            --green-dark: #15803d;
+            --muted: #4b5563;
+            --border: 3px solid #111827;
+            --shadow: 7px 7px 0px #111827;
+            --shadow-sm: 4px 4px 0px #111827;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(#93c5fd 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1.25rem;
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--ink);
+        }
+        .comic-card {
+            background: var(--paper);
+            border: var(--border);
+            box-shadow: var(--shadow);
+            border-radius: 20px;
+            max-width: 470px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .comic-card-header {
+            background: var(--yellow);
+            border-bottom: var(--border);
+            padding: 1.25rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .comic-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #ffffff;
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0px var(--ink);
+            border-radius: 999px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .brand-tag {
+            font-family: 'Bangers', cursive;
+            font-size: 1.4rem;
+            letter-spacing: 1px;
+            color: var(--blue);
+        }
+        .comic-card-body {
+            padding: 1.75rem;
+        }
+        .card-title {
+            font-family: 'Bangers', cursive;
+            font-size: 2.15rem;
+            letter-spacing: 1.2px;
+            margin-bottom: 0.4rem;
+            color: var(--ink);
+        }
+        .subtitle {
+            font-size: 0.92rem;
+            color: var(--muted);
+            margin-bottom: 1.4rem;
+            line-height: 1.55;
+        }
+        .form-group {
+            margin-bottom: 1.15rem;
+            position: relative;
+        }
+        .form-label {
+            display: block;
+            font-weight: 700;
+            font-size: 0.88rem;
+            margin-bottom: 0.45rem;
+        }
+        .input-wrap {
+            position: relative;
+        }
+        .input-wrap i.left-icon {
+            position: absolute;
+            left: 0.95rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+        }
+        .input-wrap i.right-icon {
+            position: absolute;
+            right: 0.95rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            cursor: pointer;
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.8rem 2.6rem;
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            background: #f8fafc;
+            color: var(--ink);
+            transition: all 0.15s ease;
+        }
+        .form-control:focus {
+            outline: none;
+            background: #ffffff;
+            box-shadow: 3px 3px 0px var(--blue);
+        }
+        .otp-input {
+            font-family: 'Courier New', monospace;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: 6px;
+            text-align: center;
+        }
+        .form-text {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.35rem;
+        }
+        .btn-comic {
+            width: 100%;
+            padding: 0.85rem 1.25rem;
+            border: 2.5px solid var(--ink);
+            box-shadow: var(--shadow-sm);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-comic:hover:not(:disabled) {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px var(--ink);
+        }
+        .btn-comic:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .btn-blue { background: var(--blue); color: #ffffff; }
+        .btn-green { background: var(--green); color: #ffffff; }
+        .btn-light { background: #f1f5f9; color: var(--ink); margin-top: 0.65rem; }
+        .d-none { display: none !important; }
+        .alert-comic {
+            margin-top: 1rem;
+            padding: 0.8rem 1rem;
+            border: 2.5px solid var(--ink);
+            box-shadow: 3px 3px 0px var(--ink);
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+        .alert-success { background: #dcfce7; color: #14532d; }
+        .alert-danger { background: #fee2e2; color: #7f1d1d; }
+        .alert-info { background: #dbeafe; color: #1e3a8a; }
+        .gmail-pill {
+            background: #fef9c3;
+            border: 2px solid var(--ink);
+            border-radius: 10px;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+        .card-footer-links {
+            margin-top: 1.35rem;
+            padding-top: 1rem;
+            border-top: 2px dashed #cbd5e1;
+            text-align: center;
+            font-size: 0.88rem;
+        }
+        .card-footer-links a {
+            color: var(--blue);
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .card-footer-links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="comic-card">
+        <div class="comic-card-header">
+            <span class="comic-badge"><i class="fas fa-key"></i> KEAMANAN AKUN</span>
+            <span class="brand-tag">XS-PEDIA</span>
+        </div>
+
+        <div class="comic-card-body">
+            <h1 class="card-title">Lupa Kata Sandi</h1>
+
+            <div id="step1">
+                <p class="subtitle">Masukkan <strong>Gmail</strong>, <strong>Username</strong>, atau <strong>Nomor HP</strong> terdaftar Anda. Sistem akan otomatis mengirim kode OTP ke Gmail Anda.</p>
+                <form id="requestOtpForm">
+                    <div class="form-group">
+                        <label for="identifierInput" class="form-label">Gmail / Username / Nomor Telepon</label>
+                        <div class="input-wrap">
+                            <i class="fas fa-envelope left-icon"></i>
+                            <input type="text" class="form-control" id="identifierInput" placeholder="contoh@gmail.com atau username" required>
+                        </div>
+                        <div class="form-text">Kode OTP verifikasi 6 digit akan dikirim langsung ke Gmail akun Anda.</div>
+                    </div>
+                    <button type="submit" class="btn-comic btn-blue" id="sendOtpBtn">
+                        <i class="fas fa-paper-plane"></i> <span id="sendOtpText">Kirim Kode OTP ke Gmail</span>
+                    </button>
+                    <div id="otpRequestMessage"></div>
+                </form>
+            </div>
+
+            <div id="step2" class="d-none">
+                <div class="gmail-pill">
+                    <i class="fas fa-envelope-open-text" style="color:#2563eb;font-size:1.1rem;"></i>
+                    <span id="otpInstruction">Kode OTP telah dikirim otomatis ke Gmail Anda.</span>
+                </div>
+                <form id="resetPasswordForm">
+                    <input type="hidden" id="accountIdentifierHidden">
+                    <div class="form-group">
+                        <label for="otpCode" class="form-label">Kode OTP (6 Digit)</label>
+                        <div class="input-wrap">
+                            <i class="fas fa-shield-alt left-icon"></i>
+                            <input type="text" maxlength="6" inputmode="numeric" class="form-control otp-input" id="otpCode" placeholder="000000" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword" class="form-label">Password Baru</label>
+                        <div class="input-wrap">
+                            <i class="fas fa-lock left-icon"></i>
+                            <input type="password" class="form-control" id="newPassword" placeholder="Minimal 8 karakter" required>
+                            <i class="fas fa-eye right-icon" onclick="togglePass('newPassword', this)"></i>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword" class="form-label">Konfirmasi Password Baru</label>
+                        <div class="input-wrap">
+                            <i class="fas fa-check-double left-icon"></i>
+                            <input type="password" class="form-control" id="confirmPassword" placeholder="Ulangi password baru" required>
+                            <i class="fas fa-eye right-icon" onclick="togglePass('confirmPassword', this)"></i>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-comic btn-green" id="resetPassBtn">
+                        <i class="fas fa-save"></i> <span id="resetPassText">Simpan Password Baru</span>
+                    </button>
+                    <button type="button" class="btn-comic btn-light" id="resendOtpBtn">
+                        <i class="fas fa-redo"></i> Kirim Ulang OTP ke Gmail
+                    </button>
+                    <div id="resetPasswordMessage"></div>
+                </form>
+            </div>
+
+            <div class="card-footer-links">
+                Sudah ingat password? <a href="/auth/login"><i class="fas fa-sign-in-alt"></i> Kembali ke Login</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const requestOtpForm = document.getElementById('requestOtpForm');
+        const identifierInput = document.getElementById('identifierInput');
+        const sendOtpBtn = document.getElementById('sendOtpBtn');
+        const sendOtpText = document.getElementById('sendOtpText');
+        const otpRequestMessage = document.getElementById('otpRequestMessage');
+        const otpInstruction = document.getElementById('otpInstruction');
+
+        const resetPasswordForm = document.getElementById('resetPasswordForm');
+        const accountIdentifierHidden = document.getElementById('accountIdentifierHidden');
+        const otpCode = document.getElementById('otpCode');
+        const newPassword = document.getElementById('newPassword');
+        const confirmPassword = document.getElementById('confirmPassword');
+        const resetPassBtn = document.getElementById('resetPassBtn');
+        const resetPassText = document.getElementById('resetPassText');
+        const resendOtpBtn = document.getElementById('resendOtpBtn');
+        const resetPasswordMessage = document.getElementById('resetPasswordMessage');
+
+        function togglePass(id, el) {
+            const inp = document.getElementById(id);
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                el.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                inp.type = 'password';
+                el.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function showMessage(element, type, message) {
+            element.innerHTML = `<div class="alert-comic alert-${type}">${message}</div>`;
+        }
+
+        async function sendForgotOtp(identifier, targetMsgEl) {
+            sendOtpBtn.disabled = true;
+            resendOtpBtn.disabled = true;
+            sendOtpText.textContent = 'Mengirim OTP ke Gmail...';
+            showMessage(targetMsgEl, 'info', 'Sedang mengirim kode OTP ke Gmail Anda...');
+
+            try {
+                const response = await fetch('/get/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier }),
+                });
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage(targetMsgEl, 'success', data.message);
+                    accountIdentifierHidden.value = data.accountIdentifier || identifier;
+                    step1.classList.add('d-none');
+                    step2.classList.remove('d-none');
+                    otpInstruction.textContent = `Kode OTP telah dikirim otomatis ke Gmail ${data.maskedEmail || 'Anda'}. Cek kotak masuk atau folder spam.`;
+                } else {
+                    showMessage(targetMsgEl, 'danger', data.message || 'Gagal mengirim OTP.');
+                }
+            } catch (error) {
+                showMessage(targetMsgEl, 'danger', 'Terjadi kesalahan jaringan atau server.');
+            } finally {
+                sendOtpBtn.disabled = false;
+                resendOtpBtn.disabled = false;
+                sendOtpText.textContent = 'Kirim Kode OTP ke Gmail';
+            }
+        }
+
+        requestOtpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const identifier = identifierInput.value.trim();
+            if (!identifier) {
+                showMessage(otpRequestMessage, 'danger', 'Masukkan Gmail, username, atau nomor telepon Anda.');
+                return;
+            }
+            await sendForgotOtp(identifier, otpRequestMessage);
+        });
+
+        resendOtpBtn.addEventListener('click', async () => {
+            const identifier = accountIdentifierHidden.value.trim() || identifierInput.value.trim();
+            if (identifier) {
+                await sendForgotOtp(identifier, resetPasswordMessage);
+            }
+        });
+
+        resetPasswordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const identifier = accountIdentifierHidden.value.trim();
+            const otp = otpCode.value.trim();
+            const password = newPassword.value;
+            const confirm = confirmPassword.value;
+
+            if (!identifier || !otp || !password || !confirm) {
+                showMessage(resetPasswordMessage, 'danger', 'Semua kolom wajib diisi.');
+                return;
+            }
+            if (password.length < 8) {
+                showMessage(resetPasswordMessage, 'danger', 'Password baru minimal 8 karakter.');
+                return;
+            }
+            if (password !== confirm) {
+                showMessage(resetPasswordMessage, 'danger', 'Konfirmasi password baru tidak cocok.');
+                return;
+            }
+
+            resetPassBtn.disabled = true;
+            resetPassText.textContent = 'Memproses...';
+
+            try {
+                const response = await fetch('/auth/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier, otp, newPassword: password }),
+                });
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage(resetPasswordMessage, 'success', data.message + ' Mengalihkan ke halaman login...');
+                    setTimeout(() => {
+                        window.location.href = '/auth/login';
+                    }, 2200);
+                } else {
+                    showMessage(resetPasswordMessage, 'danger', data.message || 'Gagal mereset password.');
+                }
+            } catch (error) {
+                showMessage(resetPasswordMessage, 'danger', 'Terjadi kesalahan jaringan atau server.');
+            } finally {
+                resetPassBtn.disabled = false;
+                resetPassText.textContent = 'Simpan Password Baru';
+            }
+        });
+    </script>
+</body>
+</html>
