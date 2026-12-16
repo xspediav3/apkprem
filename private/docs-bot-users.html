@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docs API Bot Admin - XS-Pedia</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16A34A">
+<link rel="icon" type="image/png" href="/media/logo.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Poppins:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--paper:#fdf8e7;--card:#fff;--green:#22c55e;--yellow:#ffd426;--muted:#5b6470;--code:#0f172a;--codeink:#e2e8f0;--shadow:4px 4px 0 #111}
+:root[data-theme="dark"]{--ink:#f3f4f6;--paper:#0b1410;--card:#111c16;--muted:#9ca3af;--shadow:4px 4px 0 #000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(17,17,17,.15) 1.3px,transparent 1.3px);background-size:16px 16px;color:var(--ink);font-family:'Manrope',sans-serif;line-height:1.55}
+.top{position:sticky;top:0;z-index:5;background:var(--yellow);border-bottom:3.5px solid #111;box-shadow:0 4px 0 #111;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.top h1{margin:0;flex:1;font-family:'Bangers','Poppins',sans-serif;letter-spacing:1.2px;font-size:1.35rem;color:#111;text-transform:uppercase}
+.ibtn{width:38px;height:38px;display:grid;place-items:center;background:#fff;color:#111;border:3px solid #111;border-radius:10px;box-shadow:3px 3px 0 #111;text-decoration:none;cursor:pointer;font-size:1.05rem}
+.wrap{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+.panel{background:var(--card);border:3px solid #111;border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:16px}
+.panel h2{margin:0 0 8px;font-family:'Poppins',sans-serif;font-size:1.05rem}
+.panel p{margin:6px 0;font-size:.92rem}
+.k{font-family:ui-monospace,Menlo,Consolas,monospace;background:#fef08a;color:#111;border:1.5px solid #111;border-radius:6px;padding:1px 6px;font-size:.82rem;word-break:break-all}
+details.ep{background:var(--card);border:3px solid #111;border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+details.ep>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:800}
+details.ep>summary::-webkit-details-marker{display:none}
+details.ep>summary .path{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;word-break:break-all;flex:1}
+details.ep>summary .chev{transition:transform .2s}
+details.ep[open]>summary .chev{transform:rotate(180deg)}
+details.ep[open]>summary{border-bottom:3px solid #111;background:#ecfdf3;color:#111}
+.m{background:var(--green);color:#111;border:2px solid #111;border-radius:8px;padding:1px 9px;font-size:.78rem;font-weight:800}
+.body{padding:14px}
+.desc{margin:0 0 12px;font-size:.92rem}
+h4{margin:14px 0 6px;font-size:.78rem;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.86rem;border:2px solid #111;border-radius:8px;overflow:hidden}
+th,td{padding:6px 9px;text-align:left;border-bottom:1.5px solid rgba(17,17,17,.2);vertical-align:top}
+th{background:#fef08a;color:#111}
+.req{color:#dc2626;font-weight:800}
+details.sub{border:2px solid #111;border-radius:10px;margin:8px 0;overflow:hidden;background:var(--card)}
+details.sub>summary{cursor:pointer;list-style:none;padding:8px 11px;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:8px}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::before{content:"\25B8";transition:transform .15s}
+details.sub[open]>summary::before{transform:rotate(90deg)}
+.tag{margin-left:auto;font-size:.72rem;border:2px solid #111;border-radius:999px;padding:0 8px;color:#111}
+.t200{background:#bbf7d0}.t4{background:#fecaca}.treq{background:#bae6fd}
+.code{position:relative;margin:0;background:var(--code);color:var(--codeink);padding:12px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;overflow-x:auto;white-space:pre}
+.copy{position:absolute;top:6px;right:6px;background:#fff;color:#111;border:2px solid #111;border-radius:7px;font-size:.7rem;font-weight:800;padding:2px 8px;cursor:pointer}
+.note{font-size:.84rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="ibtn" href="/admin/users" aria-label="Kembali ke halaman user"><i class="bi bi-arrow-left"></i></a>
+  <h1>Docs API Bot Admin</h1>
+  <a class="ibtn" href="/docs/bot-users/lock" aria-label="Kunci docs" title="Kunci docs"><i class="bi bi-lock-fill"></i></a>
+  <button class="ibtn" id="themeBtn" aria-label="Ganti tema"><i class="bi bi-moon-fill"></i></button>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <h2><i class="bi bi-lightning-charge-fill"></i> Mulai Cepat</h2>
+    <p>API ini untuk menghubungkan <b>bot WhatsApp</b> ke web: melihat daftar pengguna dan mengecek username + password. Semua respons berbentuk JSON.</p>
+    <p>Base URL: <span class="k" id="baseUrl"></span></p>
+    <p>Autentikasi: kirim kunci admin lewat header <span class="k">X-ADMIN-KEY</span> (atau <span class="k">Authorization: Bearer KUNCI</span>). Kunci ini diatur di environment server dengan nama <span class="k">BOT_ADMIN_API_KEY</span>. Jangan bagikan kunci ini.</p>
+    <p class="note">Panggil API dari server bot, bukan dari browser, supaya kunci tidak bocor.</p>
+  </section>
+
+  <section class="panel">
+    <h2><i class="bi bi-shield-lock-fill"></i> Soal Password</h2>
+    <p>Password pengguna disimpan dalam bentuk <b>hash bcrypt</b>, jadi password aslinya <b>tidak bisa ditampilkan</b>, oleh API maupun halaman admin. Yang tersedia adalah <span class="k">/api/bot/check-login</span> untuk memeriksa apakah password yang diketik benar atau salah.</p>
+  </section>
+
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/api/bot/users</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Melihat daftar semua pengguna. Mendukung pencarian, filter, dan paginasi. Hasil diurutkan dari yang terbaru mendaftar.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr><tr><td><span class="k">X-ADMIN-KEY</span> <span class="req">*</span></td><td>header</td><td>Kunci rahasia bot (<span class="k">BOT_ADMIN_API_KEY</span>)</td></tr><tr><td><span class="k">search</span></td><td>query</td><td>Cari di username, nama lengkap, email, atau nomor</td></tr><tr><td><span class="k">role</span></td><td>query</td><td>Filter role: <span class="k">user</span>, <span class="k">reseller</span>, <span class="k">admin</span></td></tr><tr><td><span class="k">verified</span></td><td>query</td><td><span class="k">true</span> / <span class="k">false</span> — status verifikasi</td></tr><tr><td><span class="k">active</span></td><td>query</td><td><span class="k">true</span> / <span class="k">false</span> — status akun aktif</td></tr><tr><td><span class="k">page</span></td><td>query</td><td>Nomor halaman (default 1)</td></tr><tr><td><span class="k">limit</span></td><td>query</td><td>Jumlah per halaman (default 50, maks 200)</td></tr></table>
+      <details class="sub" open><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/api/bot/users?search=budi&amp;page=1&amp;limit=20' \
+  -H 'X-ADMIN-KEY: KEY_ADMIN_BOT'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "total": 2,
+  "page": 1,
+  "limit": 50,
+  "total_pages": 1,
+  "data": [
+    {
+      "id": "665f1c2e9b1e8a0012ab34cd",
+      "username": "budi",
+      "fullname": "Budi Santoso",
+      "email": "budi@gmail.com",
+      "nomor": "6281234567890",
+      "role": "user",
+      "saldo": 0,
+      "saldo_qris1": 0,
+      "saldo_qris2": 50000,
+      "is_verified": true,
+      "is_active": true,
+      "referral_code": "BUDI4821",
+      "tanggal_daftar": "2026-11-02T08:15:00.000Z",
+      "last_login": "2026-12-16T13:40:00.000Z",
+      "last_seen_at": "2026-12-16T13:40:00.000Z"
+    }
+  ]
+}</pre></details>
+      <details class="sub"><summary>Kunci salah / tidak dikirim <span class="tag t4">401</span></summary>
+<pre class="code">{ "success": false, "message": "Kunci admin tidak valid" }</pre></details>
+      <details class="sub"><summary>Kunci belum diatur di server <span class="tag t4">503</span></summary>
+<pre class="code">{ "success": false, "message": "BOT_ADMIN_API_KEY belum diatur di environment server" }</pre></details>
+    </div>
+  </details>
+
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/api/bot/users/:username</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Melihat detail satu pengguna berdasarkan username.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr><tr><td><span class="k">X-ADMIN-KEY</span> <span class="req">*</span></td><td>header</td><td>Kunci rahasia bot (<span class="k">BOT_ADMIN_API_KEY</span>)</td></tr><tr><td><span class="k">username</span> <span class="req">*</span></td><td>path</td><td>Username pengguna</td></tr></table>
+      <details class="sub" open><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/api/bot/users/budi' \
+  -H 'X-ADMIN-KEY: KEY_ADMIN_BOT'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "data": {
+    "id": "665f1c2e9b1e8a0012ab34cd",
+    "username": "budi",
+    "fullname": "Budi Santoso",
+    "email": "budi@gmail.com",
+    "nomor": "6281234567890",
+    "role": "user",
+    "saldo": 0,
+    "saldo_qris1": 0,
+    "saldo_qris2": 50000,
+    "is_verified": true,
+    "is_active": true,
+    "referral_code": "BUDI4821",
+    "tanggal_daftar": "2026-11-02T08:15:00.000Z",
+    "last_login": "2026-12-16T13:40:00.000Z",
+    "last_seen_at": "2026-12-16T13:40:00.000Z"
+  }
+}</pre></details>
+      <details class="sub"><summary>Kunci salah / tidak dikirim <span class="tag t4">401</span></summary>
+<pre class="code">{ "success": false, "message": "Kunci admin tidak valid" }</pre></details>
+      <details class="sub"><summary>User tidak ditemukan <span class="tag t4">404</span></summary>
+<pre class="code">{ "success": false, "message": "User tidak ditemukan" }</pre></details>
+    </div>
+  </details>
+
+  <details class="ep">
+    <summary><span class="m">POST</span><span class="path">/api/bot/check-login</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Mengecek apakah kombinasi username (atau email) dan password cocok. Hasil benar/salah ada di field <span class="k">valid</span>. Setelah 10 kali gagal untuk username yang sama dari IP yang sama, request diblokir 10 menit.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr><tr><td><span class="k">X-ADMIN-KEY</span> <span class="req">*</span></td><td>header</td><td>Kunci rahasia bot (<span class="k">BOT_ADMIN_API_KEY</span>)</td></tr><tr><td><span class="k">Content-Type</span> <span class="req">*</span></td><td>header</td><td><span class="k">application/json</span></td></tr><tr><td><span class="k">username</span> <span class="req">*</span></td><td>body</td><td>Username atau email pengguna</td></tr><tr><td><span class="k">password</span> <span class="req">*</span></td><td>body</td><td>Password yang ingin dicek</td></tr></table>
+      <details class="sub" open><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X POST '{BASE}/api/bot/check-login' \
+  -H 'X-ADMIN-KEY: KEY_ADMIN_BOT' \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;username&quot;:&quot;budi&quot;,&quot;password&quot;:&quot;rahasia123&quot;}'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "valid": true,
+  "message": "Username dan password cocok",
+  "data": {
+    "id": "665f1c2e9b1e8a0012ab34cd",
+    "username": "budi",
+    "fullname": "Budi Santoso",
+    "email": "budi@gmail.com",
+    "nomor": "6281234567890",
+    "role": "user",
+    "is_verified": true,
+    "is_active": true
+  }
+}</pre></details>
+      <details class="sub"><summary>Password salah <span class="tag t4">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "valid": false,
+  "reason": "wrong_password",
+  "message": "Password salah"
+}</pre></details>
+      <details class="sub"><summary>Username tidak ditemukan <span class="tag t4">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "valid": false,
+  "reason": "user_not_found",
+  "message": "Username tidak ditemukan"
+}</pre></details>
+      <details class="sub"><summary>Field kurang <span class="tag t4">400</span></summary>
+<pre class="code">{ "success": false, "message": "username dan password wajib diisi" }</pre></details>
+      <details class="sub"><summary>Terlalu banyak percobaan <span class="tag t4">429</span></summary>
+<pre class="code">{ "success": false, "message": "Terlalu banyak percobaan gagal. Coba lagi dalam 540 detik." }</pre></details>
+      <details class="sub"><summary>Kunci salah / tidak dikirim <span class="tag t4">401</span></summary>
+<pre class="code">{ "success": false, "message": "Kunci admin tidak valid" }</pre></details>
+    </div>
+  </details>
+
+  <section class="panel">
+    <h2><i class="bi bi-whatsapp"></i> Contoh untuk Bot (Node.js)</h2>
+    <details class="sub" open><summary>Kode contoh <span class="tag treq">js</span></summary>
+<pre class="code">const axios = require("axios");
+
+const BASE = "https://DOMAIN_ANDA";
+const KEY  = process.env.BOT_ADMIN_API_KEY;
+
+// Ambil daftar user
+async function listUsers(search = "") {
+  const { data } = await axios.get(`${BASE}/api/bot/users`, {
+    headers: { "X-ADMIN-KEY": KEY },
+    params: { search, limit: 20 },
+  });
+  return data.data;
+}
+
+// Cek username + password
+async function checkLogin(username, password) {
+  const { data } = await axios.post(
+    `${BASE}/api/bot/check-login`,
+    { username, password },
+    { headers: { "X-ADMIN-KEY": KEY } }
+  );
+  return data.valid; // true / false
+}</pre></details>
+  </section>
+
+  <section class="panel">
+    <h2><i class="bi bi-exclamation-triangle-fill"></i> Kode Error Umum</h2>
+    <table><tr><th>HTTP</th><th>Arti</th></tr>
+      <tr><td>400</td><td>Parameter body kurang</td></tr>
+      <tr><td>401</td><td>Header X-ADMIN-KEY tidak dikirim atau salah</td></tr>
+      <tr><td>404</td><td>User / endpoint tidak ditemukan</td></tr>
+      <tr><td>429</td><td>Terlalu banyak percobaan cek password yang gagal</td></tr>
+      <tr><td>500</td><td>Kesalahan server / database</td></tr>
+      <tr><td>503</td><td>BOT_ADMIN_API_KEY belum diatur di server</td></tr></table>
+  </section>
+</main>
+
+<script>
+(function(){
+  var base = location.origin;
+  document.getElementById('baseUrl').textContent = base;
+  document.querySelectorAll('pre[data-tpl]').forEach(function(p){ p.textContent = p.getAttribute('data-tpl').replace(/\{BASE\}/g, base); });
+  document.querySelectorAll('pre.code').forEach(function(p){
+    var raw = p.textContent;
+    var b = document.createElement('button'); b.type='button'; b.className='copy'; b.textContent='Salin';
+    b.onclick = function(){
+      var t = raw;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ b.textContent='Tersalin'; setTimeout(function(){b.textContent='Salin'},1200); }).catch(function(){ b.textContent='Gagal'; });
+    };
+    p.appendChild(b);
+  });
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  var saved = null; try { saved = localStorage.getItem('theme'); } catch(e){}
+  if (saved) root.setAttribute('data-theme', saved);
+  btn.onclick = function(){
+    var n = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', n);
+    try { localStorage.setItem('theme', n); } catch(e){}
+  };
+})();
+</script>
+</body>
+</html>
