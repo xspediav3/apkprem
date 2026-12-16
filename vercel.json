@@ -5,7 +5,7 @@
       "src": "index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["endpoint/**", "public/**", "media/**", "notif.json"]
+        "includeFiles": ["endpoint/**", "public/**", "private/**", "media/**", "notif.json"]
       }
     }
   ],
