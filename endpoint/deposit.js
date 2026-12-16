@@ -50,6 +50,64 @@ router.post("/metode", requireLogin, async (req, res) => {
   }
 });
 
+// Membuat invoice QRIS untuk top up Saldo QRIS dan memantau pembayarannya.
+// Dipakai oleh route deposit dan oleh API order (saat saldo tidak cukup).
+async function startQrisDeposit(user, parsedNominal, baseUrl) {
+  if (!getDipayApiKey()) throw new Error("DIPAY_API_KEY belum dikonfigurasi di server.");
+  const fees = await getPaymentFees();
+  const role = user.role || "user";
+  const { pct: feePct, fee: adminFee } = calcDepositFee(fees, "qris2", role, parsedNominal);
+  const localRef = `XS2-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+  const invoice = await createDipayInvoice({
+    amount: parsedNominal + adminFee,
+    ref: localRef,
+    note: "Deposit saldo XS-Pedia",
+    feeBy: "merchant",
+    qrisType: "qris",
+  });
+  const localId = `DP-${invoice.id}`;
+  // URL gambar QR di domain sendiri (publik, PNG) -> kompatibel dengan tombol download di halaman deposit.
+  const qrPublicUrl = `${baseUrl}/api/deposit/qr/${encodeURIComponent(localId)}.png`;
+  const expiresAt = invoice.expiresAt ? new Date(invoice.expiresAt) : new Date(Date.now() + 10 * 60 * 1000);
+  const history = {
+    id: localId, trx_id: localId, reff_id: localRef,
+    provider: "dipay", provider_id: invoice.id, provider_reference_id: invoice.ref || localRef,
+    nominal: parsedNominal, fee: adminFee, fee_admin: adminFee, fee_persen: feePct,
+    fee_provider: invoice.fee, kode_unik: invoice.uniqueCode, tambahan: invoice.uniqueCode,
+    total_amount: invoice.total, get_balance: parsedNominal, provider_amount: invoice.total,
+    provider_net: invoice.net, provider_status: invoice.status, qris_string: invoice.qrisString,
+    metode: "QRIS 2", wallet: "qris2", status: "pending",
+    qr_image: qrPublicUrl, pay_url: invoice.payUrl || null,
+    expires_in_ms: Math.max(0, expiresAt.getTime() - Date.now()), provider_expires_at: expiresAt,
+    created_at: new Date(),
+  };
+  await tambahHistoryDeposit(user._id, history);
+
+  const timer = setInterval(async () => {
+    try {
+      const latest = await User.findOne({ _id: user._id, "historyDeposit.id": localId }, { "historyDeposit.$": 1 });
+      const item = latest?.historyDeposit?.[0];
+      if (!item || !["pending", "processing"].includes(String(item.status).toLowerCase())) return clearInterval(timer);
+      const statusData = await getDipayInvoiceStatus(invoice.id);
+      const status = normalizeDipayStatus(statusData.status);
+      if (status === "success") {
+        const upd = await User.updateOne(
+          { _id: user._id, historyDeposit: { $elemMatch: { id: localId, status: { $in: ["pending", "processing"] } } } },
+          { $set: { "historyDeposit.$.status": "success", "historyDeposit.$.provider_status": status, "historyDeposit.$.provider_time": statusData.paid_at || new Date() }, $inc: { saldo: Number(item.get_balance) || 0, saldoQris2: Number(item.get_balance) || 0 } }
+        );
+        if (upd.modifiedCount) console.log(`[Dipay] Deposit QRIS 2 sukses: ${localId}`);
+        clearInterval(timer);
+      } else if (["failed", "expired", "cancelled"].includes(status)) {
+        await User.updateOne({ _id: user._id, "historyDeposit.id": localId }, { $set: { "historyDeposit.$.status": status, "historyDeposit.$.provider_status": status } });
+        clearInterval(timer);
+      }
+    } catch (e) { console.error("[Dipay] polling deposit:", e.message); }
+  }, 10000);
+  setTimeout(() => clearInterval(timer), 16 * 60 * 1000);
+
+  return { history, expiresAt, localId, invoice };
+}
+
 // ================= BUAT TRANSAKSI DEPOSIT QRIS =================
 router.post("/create", requireLogin, async (req, res) => {
   try {
@@ -73,58 +131,9 @@ router.post("/create", requireLogin, async (req, res) => {
 
     if (metode === "qris2") {
       if (!getDipayApiKey()) return res.status(503).json({ success: false, message: "DIPAY_API_KEY belum dikonfigurasi di server." });
-      const fees = await getPaymentFees();
-      const role = user.role || req.session.role || "user";
-      const { pct: feePct, fee: adminFee } = calcDepositFee(fees, "qris2", role, parsedNominal);
-      const localRef = `XS2-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-      const invoice = await createDipayInvoice({
-        amount: parsedNominal + adminFee,
-        ref: localRef,
-        note: "Deposit saldo XS-Pedia",
-        feeBy: "merchant",
-        qrisType: "qris",
-      });
-      const localId = `DP-${invoice.id}`;
-      // URL gambar QR di domain sendiri (publik, PNG) -> kompatibel dengan tombol download di halaman deposit.
-      const qrPublicUrl = `${req.protocol}://${req.get("host")}/api/deposit/qr/${encodeURIComponent(localId)}.png`;
-      const expiresAt = invoice.expiresAt ? new Date(invoice.expiresAt) : new Date(Date.now() + 10 * 60 * 1000);
-      const history = {
-        id: localId, trx_id: localId, reff_id: localRef,
-        provider: "dipay", provider_id: invoice.id, provider_reference_id: invoice.ref || localRef,
-        nominal: parsedNominal, fee: adminFee, fee_admin: adminFee, fee_persen: feePct,
-        fee_provider: invoice.fee, kode_unik: invoice.uniqueCode, tambahan: invoice.uniqueCode,
-        total_amount: invoice.total, get_balance: parsedNominal, provider_amount: invoice.total,
-        provider_net: invoice.net, provider_status: invoice.status, qris_string: invoice.qrisString,
-        metode: "QRIS 2", wallet: "qris2", status: "pending",
-        qr_image: qrPublicUrl, pay_url: invoice.payUrl || null,
-        expires_in_ms: Math.max(0, expiresAt.getTime() - Date.now()), provider_expires_at: expiresAt,
-        created_at: new Date(),
-      };
-      await tambahHistoryDeposit(user._id, history);
-      res.status(200).json({ success: true, data: { ...history, trx_id: localId, qr_image: qrPublicUrl, qr_string: invoice.qrisString, qris_string: invoice.qrisString, expires_at: expiresAt } });
-
-      const timer = setInterval(async () => {
-        try {
-          const latest = await User.findOne({ _id: user._id, "historyDeposit.id": localId }, { "historyDeposit.$": 1 });
-          const item = latest?.historyDeposit?.[0];
-          if (!item || !["pending", "processing"].includes(String(item.status).toLowerCase())) return clearInterval(timer);
-          const statusData = await getDipayInvoiceStatus(invoice.id);
-          const status = normalizeDipayStatus(statusData.status);
-          if (status === "success") {
-            const upd = await User.updateOne(
-              { _id: user._id, historyDeposit: { $elemMatch: { id: localId, status: { $in: ["pending", "processing"] } } } },
-              { $set: { "historyDeposit.$.status": "success", "historyDeposit.$.provider_status": status, "historyDeposit.$.provider_time": statusData.paid_at || new Date() }, $inc: { saldo: Number(item.get_balance) || 0, saldoQris2: Number(item.get_balance) || 0 } }
-            );
-            if (upd.modifiedCount) console.log(`[Dipay] Deposit QRIS 2 sukses: ${localId}`);
-            clearInterval(timer);
-          } else if (["failed", "expired", "cancelled"].includes(status)) {
-            await User.updateOne({ _id: user._id, "historyDeposit.id": localId }, { $set: { "historyDeposit.$.status": status, "historyDeposit.$.provider_status": status } });
-            clearInterval(timer);
-          }
-        } catch (e) { console.error("[Dipay] polling deposit:", e.message); }
-      }, 10000);
-      setTimeout(() => clearInterval(timer), 16 * 60 * 1000);
-      return;
+      const baseUrl = `${req.protocol}://${req.get("host")}`;
+      const { history, expiresAt, localId, invoice } = await startQrisDeposit(user, parsedNominal, baseUrl);
+      return res.status(200).json({ success: true, data: { ...history, trx_id: localId, qr_image: history.qr_image, qr_string: invoice.qrisString, qris_string: invoice.qrisString, expires_at: expiresAt } });
     }
 
     return res.status(400).json({ success: false, message: "Metode pembayaran tidak dikenal." });
@@ -427,8 +436,65 @@ router.get("/qr/:id", async (req, res) => {
   }
 });
 
-// ================= CANCEL DEPOSIT QRIS =================
+// ================= SYNC STATUS DEPOSIT (dipakai web & API) =================
+// Cek invoice ke provider. Kalau sudah dibayar, saldo QRIS langsung ditambahkan (sekali saja).
+async function syncQrisDeposit(userId, localId) {
+  const q = { _id: userId, "historyDeposit.id": localId };
+  const doc = await User.findOne(q, { "historyDeposit.$": 1 }).lean();
+  const item = doc?.historyDeposit?.[0];
+  if (!item) return null;
+  if (!["pending", "processing"].includes(String(item.status).toLowerCase())) return item;
 
+  let statusData;
+  try {
+    statusData = await getDipayInvoiceStatus(item.provider_id || String(localId).replace(/^DP-/, ""));
+  } catch (e) {
+    return item;
+  }
+  const status = normalizeDipayStatus(statusData.status);
+  if (status === "success") {
+    await User.updateOne(
+      { _id: userId, historyDeposit: { $elemMatch: { id: localId, status: { $in: ["pending", "processing"] } } } },
+      {
+        $set: { "historyDeposit.$.status": "success", "historyDeposit.$.provider_status": status, "historyDeposit.$.provider_time": statusData.paid_at || new Date() },
+        $inc: { saldo: Number(item.get_balance) || 0, saldoQris2: Number(item.get_balance) || 0 },
+      }
+    );
+  } else if (["failed", "expired", "cancelled"].includes(status)) {
+    await User.updateOne(q, { $set: { "historyDeposit.$.status": status, "historyDeposit.$.provider_status": status } });
+  }
+  const fresh = await User.findOne(q, { "historyDeposit.$": 1 }).lean();
+  return fresh?.historyDeposit?.[0] || item;
+}
+
+// ================= CANCEL DEPOSIT QRIS (dipakai web & API) =================
+// Mengembalikan { status, body } supaya bisa dipakai langsung oleh route.
+async function cancelQrisDeposit(userId, id) {
+  if (!id) return { status: 400, body: { success: false, message: "ID diperlukan." } };
+  const userHistory = await User.findOne({ _id: userId, "historyDeposit.id": id }, { "historyDeposit.$": 1 });
+  if (!userHistory || !userHistory.historyDeposit.length) {
+    return { status: 404, body: { success: false, message: "Data transaksi tidak ditemukan." } };
+  }
+  const currentData = userHistory.historyDeposit[0];
+  if (currentData.status !== "pending") {
+    return { status: 400, body: { success: false, message: `Transaksi tidak bisa dibatalkan karena status sudah ${currentData.status}.` } };
+  }
+  if (String(currentData.provider || "").toLowerCase() !== "dipay") {
+    return { status: 400, body: { success: false, message: "Deposit ini tidak dapat dibatalkan." } };
+  }
+  const targetPaymentId = currentData.provider_id || id;
+  let cancelRes;
+  try {
+    cancelRes = await cancelDipayInvoice(String(targetPaymentId).replace(/^DP-/, ""));
+  } catch (e) {
+    return { status: 502, body: { success: false, message: e.message || "Gagal membatalkan deposit." } };
+  }
+  if (!cancelRes.cancelled) {
+    return { status: 409, body: { success: false, message: cancelRes.message || "Deposit ternyata sudah dibayar, tidak bisa dibatalkan." } };
+  }
+  await editHistoryDeposit(userId, id, "cancelled");
+  return { status: 200, body: { success: true, message: "Deposit berhasil dibatalkan.", data: { id, trx_id: id, status: "cancelled" } } };
+}
 
 router.post("/cancel", requireLogin, async (req, res) => {
   try {
@@ -436,54 +502,15 @@ router.post("/cancel", requireLogin, async (req, res) => {
     if (!user) {
       return res.status(401).json({ success: false, message: "Sesi tidak valid." });
     }
-
-    const { id } = req.body;
-    if (!id) {
-      return res.status(400).json({ success: false, message: "ID diperlukan." });
-    }
-
-    const userHistory = await User.findOne(
-      { _id: user._id, "historyDeposit.id": id },
-      { "historyDeposit.$": 1 }
-    );
-
-    if (!userHistory || !userHistory.historyDeposit.length) {
-      return res.status(404).json({ success: false, message: "Data transaksi tidak ditemukan." });
-    }
-
-    const currentData = userHistory.historyDeposit[0];
-
-    if (currentData.status !== "pending") {
-      return res.status(400).json({
-        success: false,
-        message: `Transaksi tidak bisa dibatalkan karena status sudah ${currentData.status}.`
-      });
-    }
-
-    const targetPaymentId = currentData.provider_id || id;
-    if (String(currentData.provider || "").toLowerCase() === "dipay") {
-      let cancelRes;
-      try {
-        cancelRes = await cancelDipayInvoice(String(targetPaymentId).replace(/^DP-/, ""));
-      } catch (e) {
-        return res.status(502).json({ success: false, message: e.message || "Gagal membatalkan deposit." });
-      }
-      if (!cancelRes.cancelled) {
-        return res.status(409).json({ success: false, message: cancelRes.message || "Deposit ternyata sudah dibayar, tidak bisa dibatalkan." });
-      }
-      await editHistoryDeposit(user._id, id, "cancelled");
-      return res.status(200).json({
-        success: true,
-        message: "Deposit berhasil dibatalkan.",
-        data: { id: id, trx_id: id, status: "cancelled" }
-      });
-    }
-    return res.status(400).json({ success: false, message: "Deposit ini tidak dapat dibatalkan." });
+    const r = await cancelQrisDeposit(user._id, req.body.id);
+    return res.status(r.status).json(r.body);
   } catch (error) {
     console.error("Cancel Deposit Error:", error);
     return res.status(500).json({ success: false, message: "Terjadi kesalahan: " + error.message });
   }
 });
 
-
+router.startQrisDeposit = startQrisDeposit;
+router.syncQrisDeposit = syncQrisDeposit;
+router.cancelQrisDeposit = cancelQrisDeposit;
 module.exports = router;

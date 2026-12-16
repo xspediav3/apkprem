@@ -438,6 +438,85 @@ function viewOrder(o, { withAccounts }) {
   };
 }
 
+// ---------- ORDER VIA PEMBAYARAN OTOMATIS QRIS (dipakai web & API) ----------
+// Stok di-reserve, invoice QRIS dibuat, lalu order menunggu pembayaran (dicek otomatis).
+async function createQrisOrder(user, { productId, qty, reffId = "", source = "web" }) {
+  productId = normProductId(productId);
+  qty = parseInt(qty, 10);
+  const userId = String(user._id);
+  if (!productId || !Number.isFinite(qty) || qty < 1) return { ok: false, status: 400, message: "Produk atau jumlah tidak valid." };
+  if (qty > MAX_QTY) return { ok: false, status: 400, message: `Maksimal ${MAX_QTY} per order.` };
+  if (reffId && !/^[A-Za-z0-9_-]{1,64}$/.test(reffId)) {
+    return { ok: false, status: 400, message: "reff_id hanya boleh huruf, angka, - dan _ (maks 64 karakter)." };
+  }
+  // Idempotent: reff_id yang sama mengembalikan order sebelumnya.
+  if (reffId) {
+    const dup = await PremiumOrder.findOne({ userId, reffId });
+    if (dup) return { ok: true, duplicate: true, order: dup };
+  }
+  const pendingCount = await PremiumOrder.countDocuments({ userId, status: "pending" });
+  if (pendingCount >= MAX_PENDING_PER_USER) {
+    return { ok: false, status: 429, message: "Masih ada beberapa pesanan menunggu pembayaran. Selesaikan atau batalkan dulu." };
+  }
+  const product = await PremiumProduct.findOne({ productId }).lean();
+  if (!product) return { ok: false, status: 404, message: "Produk tidak ditemukan." };
+  const subtotal = Math.round(product.harga) * qty;
+
+  const orderId = newOrderId();
+  const reserved = await reserveStock(productId, qty, orderId);
+  if (!reserved) return { ok: false, status: 409, message: "Stok tidak cukup. Kurangi jumlah atau coba lagi nanti." };
+
+  const isReseller = String(user.role || "user") === "reseller";
+  const feePercent = await getPremiumFee(isReseller ? "reseller" : "user");
+  const fee = Math.ceil(subtotal * feePercent / 100);
+  let invoice;
+  try {
+    invoice = await createDipayInvoice({ amount: subtotal + fee, ref: orderId, note: `Pembelian aplikasi premium ${product.nama}` });
+  } catch (providerError) {
+    await releaseStock(orderId);
+    return { ok: false, status: 502, message: providerError.message || "Gagal membuat tagihan QRIS." };
+  }
+  let expiresAt = invoice.expiresAt ? new Date(invoice.expiresAt) : new Date(Date.now() + 10 * 60 * 1000);
+  if (Number.isNaN(expiresAt.getTime())) expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+  let order;
+  try {
+    order = await PremiumOrder.create({
+      orderId,
+      userId,
+      username: user.username,
+      userEmail: user.email,
+      productId,
+      nama: product.nama,
+      qty,
+      hargaSatuan: product.harga,
+      subtotal,
+      kodeUnik: invoice.uniqueCode,
+      fee,
+      total: invoice.total,
+      status: "pending",
+      metode: "qris",
+      source,
+      reffId: reffId || undefined,
+      ditzId: invoice.id,
+      ditzTrxId: invoice.id,
+      provider: "dipay",
+      providerId: invoice.id,
+      qrImage: invoice.qrImage,
+      qrisString: invoice.qrisString,
+      providerFee: invoice.fee,
+      providerNet: invoice.net,
+      providerReference: invoice.ref,
+      expiresAt,
+    });
+  } catch (e) {
+    await releaseStock(orderId).catch(() => {});
+    throw e;
+  }
+  watchOrder(orderId);
+  return { ok: true, order };
+}
+
 // ---------- ORDER VIA SALDO QRIS 1 / QRIS 2 ----------
 // Stok di-reserve -> wallet pilihan dipotong atomik -> order langsung SUKSES -> email dikirim.
 // Kalau salah satu langkah gagal, wallet dan saldo gabungan dikembalikan.
@@ -468,6 +547,20 @@ async function createSaldoOrder(user, { productId, qty, reffId, source = "api", 
 
   const subtotal = Math.round(product.harga) * qty;
   const orderId = newOrderId();
+
+  // Cek stok dan saldo dulu (sebelum stok direservasi), supaya API bisa beralih ke pembayaran QRIS.
+  const availableNow = await PremiumStock.countDocuments({ productId, status: "available" });
+  if (availableNow < qty) {
+    return { ok: false, status: 409, message: `Stok tidak cukup. Tersisa ${availableNow}.`, stok: availableNow };
+  }
+  const balance = await User.findById(userId).select("saldoQris2").lean();
+  const saldoNow = Number(balance?.saldoQris2 || 0);
+  if (saldoNow < subtotal) {
+    return {
+      ok: false, status: 400, code: "SALDO_KURANG", subtotal, saldo: saldoNow, kurang: subtotal - saldoNow,
+      message: "Saldo QRIS tidak mencukupi. Gunakan pembayaran QRIS.",
+    };
+  }
 
   const reserved = await reserveStock(productId, qty, orderId);
   if (!reserved) {
@@ -711,63 +804,9 @@ router.post("/order/create", requireLogin, requireRealUser, async (req, res) => 
       return res.status(400).json({ success: false, message: "Metode pembayaran tidak valid." });
     }
 
-    const pendingCount = await PremiumOrder.countDocuments({ userId: String(user._id), status: "pending" });
-    if (pendingCount >= MAX_PENDING_PER_USER) return res.status(429).json({ success: false, message: "Masih ada beberapa pesanan menunggu pembayaran. Selesaikan atau batalkan dulu." });
-
-    orderId = newOrderId();
-    const ok = await reserveStock(productId, qty, orderId);
-    if (!ok) return res.status(409).json({ success: false, message: "Stok tidak cukup. Kurangi jumlah atau coba lagi nanti." });
-    const isReseller = String(user.role || "user") === "reseller";
-    const feePercent = await getPremiumFee(isReseller ? "reseller" : "user");
-    const fee = Math.ceil(subtotal * feePercent / 100);
-    let invoice;
-    try {
-      invoice = await createDipayInvoice({
-        amount: subtotal + fee,
-        ref: orderId,
-        note: `Pembelian aplikasi premium ${product.nama}`,
-      });
-    } catch (providerError) {
-      await releaseStock(orderId);
-      return res.status(502).json({ success: false, message: providerError.message || "Gagal membuat tagihan QRIS." });
-    }
-    const provider = "dipay";
-    const providerId = invoice.id;
-    const qrImage = invoice.qrImage;
-    const qrisString = invoice.qrisString;
-    const kodeUnik = invoice.uniqueCode;
-    const total = invoice.total;
-    let expiresAt = invoice.expiresAt ? new Date(invoice.expiresAt) : new Date(Date.now() + 10 * 60 * 1000);
-    if (Number.isNaN(expiresAt.getTime())) expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    const order = await PremiumOrder.create({
-      orderId,
-      userId: String(user._id),
-      username: user.username,
-      userEmail: user.email,
-      productId,
-      nama: product.nama,
-      qty,
-      hargaSatuan: product.harga,
-      subtotal,
-      kodeUnik,
-      fee,
-      total,
-      status: "pending",
-      ditzId: providerId,
-      ditzTrxId: providerId,
-      provider,
-      providerId,
-      qrImage,
-      qrisString,
-      providerFee: invoice.fee,
-      providerNet: invoice.net,
-      providerReference: invoice.ref,
-      expiresAt,
-    });
-
-    watchOrder(orderId);
-    res.json({ success: true, data: viewOrder(order, { withAccounts: false }) });
+    const made = await createQrisOrder(user, { productId, qty, source: "web" });
+    if (!made.ok) return res.status(made.status || 400).json({ success: false, message: made.message });
+    res.json({ success: true, data: viewOrder(made.order, { withAccounts: false }) });
   } catch (e) {
     console.error("[premium] order/create:", e);
     if (orderId) await releaseStock(orderId).catch(() => {});
@@ -1199,5 +1238,8 @@ router.PremiumOrder = PremiumOrder;
 // Dipakai juga oleh API premium (api-endpoint.js)
 router.createSaldoOrder = createSaldoOrder;
 router.listStock = listStock;
+
+router.createQrisOrder = createQrisOrder;
+router.syncOrder = syncOrder;
 
 module.exports = router;
