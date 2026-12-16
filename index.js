@@ -420,6 +420,17 @@ function generateApiKey() {
   return `XS-PEDIA-${randomPart}`;
 }
 
+// Buat API Key otomatis untuk akun yang belum punya (mis. akun lama). Caller yang menyimpan user.
+async function ensureApiKey(user) {
+  if (!user || user._id === "custom-admin" || user.apiKey) return user?.apiKey || null;
+  let apiKey = generateApiKey();
+  while (await User.findOne({ apiKey })) {
+    apiKey = generateApiKey();
+  }
+  user.apiKey = apiKey;
+  return apiKey;
+}
+
 function generateReferralCode(username) {
   return username.toUpperCase() + Math.floor(1000 + Math.random() * 9000);
 }
@@ -479,6 +490,7 @@ async function finishLogin(req, user) {
     user.loginLogs.unshift({ ip, time: now, sessionId: req.sessionID });
   }
   user.loginLogs = user.loginLogs.slice(0, 20);
+  await ensureApiKey(user);
   await user.save();
 
   // Notifikasi login ke owner Telegram (tidak menahan proses login)
@@ -1372,6 +1384,10 @@ app.get("/profile/users", requireLogin, async (req, res) => {
         success: false,
         message: "User not found",
       });
+    }
+    if (!user.apiKey) {
+      await ensureApiKey(user);
+      await user.save();
     }
     return res.status(200).json({
       success: true,
