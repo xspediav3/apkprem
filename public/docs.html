@@ -3,626 +3,111 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Dokumentasi XS-Pedia: Aplikasi Premium, Saldo QRIS, keamanan akun, dan API Premium (h2h).">
-<meta name="theme-color" content="#fb923c">
-<title>Dokumentasi XS-Pedia</title>
+<title>Dokumentasi API - XS-Pedia Premium</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16A34A">
+<link rel="icon" type="image/png" href="/media/logo.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Poppins:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#fafaf9;--surface:#ffffff;--surface-2:#f5f5f4;--text:#1c1917;--muted:#57534e;--border:#e7e5e4;
-  --accent:#fb923c;--accent-strong:#c2410c;--accent-soft:#fff7ed;--accent-text:#9a3412;
-  --code-bg:#1c1917;--code-text:#f5f5f4;--code-muted:#a8a29e;
-  --ok:#15803d;--ok-soft:#dcfce7;--warn:#b45309;--warn-soft:#fef3c7;--err:#b91c1c;--err-soft:#fee2e2;
-  --info:#1d4ed8;--info-soft:#dbeafe;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
-  --radius:14px;--side-w:272px;
-  color-scheme:light;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0c0a09;--surface:#1c1917;--surface-2:#292524;--text:#f5f5f4;--muted:#a8a29e;--border:#33302d;
-    --accent:#fb923c;--accent-strong:#fdba74;--accent-soft:#2a1a0f;--accent-text:#fdba74;
-    --code-bg:#0a0908;--code-text:#e7e5e4;--code-muted:#78716c;
-    --ok:#4ade80;--ok-soft:#052e16;--warn:#fbbf24;--warn-soft:#2d1f05;--err:#f87171;--err-soft:#3b1111;
-    --info:#60a5fa;--info-soft:#0c2340;--shadow:none;color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0c0a09;--surface:#1c1917;--surface-2:#292524;--text:#f5f5f4;--muted:#a8a29e;--border:#33302d;
-  --accent:#fb923c;--accent-strong:#fdba74;--accent-soft:#2a1a0f;--accent-text:#fdba74;
-  --code-bg:#0a0908;--code-text:#e7e5e4;--code-muted:#78716c;
-  --ok:#4ade80;--ok-soft:#052e16;--warn:#fbbf24;--warn-soft:#2d1f05;--err:#f87171;--err-soft:#3b1111;
-  --info:#60a5fa;--info-soft:#0c2340;--shadow:none;color-scheme:dark;
-}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-wrap:break-word}
-a{color:var(--accent-strong);text-decoration:none}
-a:hover{text-decoration:underline}
-code,kbd,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-code{font-size:.9em;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:.1em .38em;word-break:break-word}
-h1,h2,h3,h4{line-height:1.25;margin:0 0 .6em;letter-spacing:-.01em}
-h1{font-size:2.25rem;font-weight:800}
-h2{font-size:1.6rem;font-weight:750;margin-top:0}
-h3{font-size:1.15rem;font-weight:700;margin-top:1.8em}
-h4{font-size:1rem;font-weight:700;margin-top:1.4em}
-p{margin:0 0 1em}
-ul,ol{margin:0 0 1em;padding-left:1.3em}
-li{margin:.25em 0}
-.skip{position:absolute;left:-9999px}
-.skip:focus{left:16px;top:16px;background:var(--accent);color:#1c1917;padding:8px 12px;border-radius:8px;z-index:99}
-
-/* ---------- layout ---------- */
-.layout{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--border);background:var(--surface);padding:24px 18px 28px}
-.main{min-width:0;padding:48px clamp(16px,4vw,56px) 80px;max-width:900px;width:100%}
-
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem;color:var(--text);margin-bottom:22px}
-.brand:hover{text-decoration:none}
-.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#fb923c,#f97316);color:#1c1917;display:grid;place-items:center;font-weight:900;font-size:.85rem}
-.brand small{display:block;font-weight:500;font-size:.75rem;color:var(--muted)}
-
-.nav-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 6px 10px}
-.nav a{display:block;padding:7px 10px;border-radius:8px;color:var(--muted);font-size:.93rem;margin:1px 0}
-.nav a:hover{background:var(--surface-2);color:var(--text);text-decoration:none}
-.nav a.active{background:var(--accent-soft);color:var(--accent-text);font-weight:650}
-.nav a.sub{padding-left:22px;font-size:.87rem}
-
-.topbar{display:none}
-.theme-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 11px;font:inherit;font-size:.85rem;cursor:pointer;white-space:nowrap}
-.theme-btn:hover{border-color:var(--accent)}
-.side-foot{margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
-.side-foot .theme-btn{width:100%}
-
-/* ---------- hero & sections ---------- */
-.hero{margin-bottom:12px}
-.eyebrow{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text);background:var(--accent-soft);padding:4px 10px;border-radius:999px;margin-bottom:14px}
-.lead{font-size:1.1rem;color:var(--muted);max-width:62ch}
-section{padding-top:44px;margin-top:44px;border-top:1px solid var(--border);scroll-margin-top:24px}
-section:first-of-type{border-top:0;margin-top:28px;padding-top:0}
-section > p.intro{color:var(--muted)}
-
-.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-.card h4{margin-top:0}
-.card p:last-child{margin-bottom:0}
-.card .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text);font-weight:800;margin-bottom:12px}
-
-.steps{list-style:none;padding:0;margin:18px 0;counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:4px 0 14px 46px;margin:0}
-.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#1c1917;font-weight:800;display:grid;place-items:center;font-size:.9rem}
-.steps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:0;width:2px;background:var(--border)}
-.steps strong{display:block}
-
-.callout{border-left:4px solid var(--info);background:var(--info-soft);border-radius:10px;padding:12px 16px;margin:18px 0;color:var(--text)}
-.callout strong{display:block;margin-bottom:2px}
-.callout.tip{border-color:var(--ok);background:var(--ok-soft)}
-.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
-.callout.danger{border-color:var(--err);background:var(--err-soft)}
-.callout p:last-child{margin-bottom:0}
-
-/* endpoints */
-.endpoint{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);margin:18px 0;overflow:hidden}
-.endpoint-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;background:var(--surface-2);border-bottom:1px solid var(--border)}
-.endpoint-head code{background:none;border:0;padding:0;font-size:.95rem;font-weight:650;color:var(--text)}
-.endpoint-body{padding:14px 16px 4px}
-.endpoint-body p:last-child{margin-bottom:12px}
-.method{font-size:.72rem;font-weight:800;letter-spacing:.05em;padding:4px 8px;border-radius:6px;color:#fff;min-width:52px;text-align:center}
-.m-get{background:#0d9488}
-.m-post{background:#2563eb}
-.m-put{background:#7c3aed}
-.m-del{background:#dc2626}
-.auth-tag{font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--warn-soft);color:var(--warn);margin-left:auto}
-.auth-tag.open{background:var(--surface-2);color:var(--muted)}
-
-/* tables */
-.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);margin:16px 0;background:var(--surface)}
-table{width:100%;border-collapse:collapse;font-size:.93rem}
-th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
-th{background:var(--surface-2);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-tr:last-child td{border-bottom:0}
-td code,th code{white-space:nowrap}
-td:first-child{font-weight:600;white-space:nowrap}
-
-/* param table inside endpoint: stacked on small screens */
-.badge{display:inline-block;font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.b-ok{background:var(--ok-soft);color:var(--ok)}
-.b-warn{background:var(--warn-soft);color:var(--warn)}
-.b-err{background:var(--err-soft);color:var(--err)}
-.b-info{background:var(--info-soft);color:var(--info)}
-.b-mute{background:var(--surface-2);color:var(--muted)}
-
-/* code blocks */
-.codebox{position:relative;margin:14px 0 18px;border-radius:var(--radius);background:var(--code-bg);overflow:hidden;border:1px solid #000}
-:root[data-theme="light"] .codebox{border-color:var(--border)}
-.codebox-head{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-size:.78rem;color:var(--code-muted);border-bottom:1px solid rgba(255,255,255,.08)}
-.copy{border:1px solid rgba(255,255,255,.18);background:transparent;color:var(--code-text);border-radius:7px;padding:3px 10px;font:inherit;font-size:.78rem;cursor:pointer}
-.copy:hover{border-color:var(--accent);color:var(--accent)}
-.copy.done{color:var(--ok);border-color:var(--ok)}
-pre{margin:0;padding:14px 16px;overflow-x:auto;color:var(--code-text);font-size:.86rem;line-height:1.6;white-space:pre}
-pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit;word-break:normal}
-
-/* status pills */
-.statuses{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-
-details{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:12px 16px;margin:10px 0}
-details summary{cursor:pointer;font-weight:650;list-style:none}
-details summary::-webkit-details-marker{display:none}
-details summary::before{content:"+";display:inline-block;width:20px;font-weight:800;color:var(--accent-strong)}
-details[open] summary::before{content:"-"}
-details > :not(summary){margin-top:10px}
-details p:last-child{margin-bottom:0}
-
-.foot{margin-top:56px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem}
-
-/* mobile */
-@media (max-width:900px){
-  .layout{grid-template-columns:1fr;display:block}
-  .side{position:sticky;top:0;height:auto;border-right:0;border-bottom:1px solid var(--border);padding:0;z-index:20;background:var(--surface)}
-  .side > .brand,.side > .side-foot{display:none}
-  .side > .nav-wrap{display:none;max-height:calc(100vh - 64px);overflow-y:auto;padding:6px 12px 14px;border-top:1px solid var(--border);box-shadow:0 12px 24px rgba(0,0,0,.12)}
-  .side.open > .nav-wrap{display:block}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--surface)}
-  .topbar .brand{margin:0}
-  .topbar .brand-mark{width:30px;height:30px;font-size:.78rem}
-  .topbar-actions{display:flex;gap:8px;align-items:center}
-  .menu-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 11px;font:inherit;font-size:.85rem;cursor:pointer}
-  .menu-btn[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent)}
-  .nav-label{margin-top:12px}
-  .main{padding:32px 16px 64px;max-width:none}
-  h1{font-size:1.85rem}
-  h2{font-size:1.45rem}
-  .grid-3{grid-template-columns:1fr}
-  section{padding-top:36px;margin-top:36px}
-  .endpoint-head code{word-break:break-all}
-  .auth-tag{margin-left:0}
-}
-@media (max-width:640px){
-  table,thead,tbody,tr,th,td{display:block;width:100%}
-  thead{display:none}
-  tr{border-bottom:1px solid var(--border);padding:6px 0}
-  tr:last-child{border-bottom:0}
-  td{border:0;padding:4px 14px;white-space:normal}
-  td:first-child{white-space:normal;font-weight:700;padding-top:8px}
-  td code{white-space:normal}
-  .table-wrap{overflow:visible}
-}
-
-@media print{
-  .side,.copy,.theme-btn{display:none!important}
-  .layout{display:block}
-  .main{max-width:none;padding:0}
-  body{background:#fff;color:#000}
-  .codebox{border:1px solid #999;background:#f5f5f5}
-  pre{color:#000}
-  section{break-inside:auto}
-  .endpoint,.card,.table-wrap{break-inside:avoid}
-  a{color:#000}
-}
+:root{--ink:#111;--paper:#fdf8e7;--card:#fff;--green:#22c55e;--yellow:#ffd426;--muted:#5b6470;--code:#0f172a;--codeink:#e2e8f0;--shadow:4px 4px 0 #111}
+:root[data-theme="dark"]{--ink:#f3f4f6;--paper:#0b1410;--card:#111c16;--muted:#9ca3af;--shadow:4px 4px 0 #000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(17,17,17,.15) 1.3px,transparent 1.3px);background-size:16px 16px;color:var(--ink);font-family:'Manrope',sans-serif;line-height:1.55}
+.top{position:sticky;top:0;z-index:5;background:var(--yellow);border-bottom:3.5px solid #111;box-shadow:0 4px 0 #111;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.top h1{margin:0;flex:1;font-family:'Bangers','Poppins',sans-serif;letter-spacing:1.2px;font-size:1.35rem;color:#111;text-transform:uppercase}
+.ibtn{width:38px;height:38px;display:grid;place-items:center;background:#fff;color:#111;border:3px solid #111;border-radius:10px;box-shadow:3px 3px 0 #111;text-decoration:none;cursor:pointer;font-size:1.05rem}
+.wrap{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+.panel{background:var(--card);border:3px solid #111;border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:16px}
+.panel h2{margin:0 0 8px;font-family:'Poppins',sans-serif;font-size:1.05rem}
+.panel p{margin:6px 0;font-size:.92rem}
+.k{font-family:ui-monospace,Menlo,Consolas,monospace;background:#fef08a;color:#111;border:1.5px solid #111;border-radius:6px;padding:1px 6px;font-size:.82rem;word-break:break-all}
+details.ep{background:var(--card);border:3px solid #111;border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+details.ep>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:800}
+details.ep>summary::-webkit-details-marker{display:none}
+details.ep>summary .path{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;word-break:break-all;flex:1}
+details.ep>summary .chev{transition:transform .2s}
+details.ep[open]>summary .chev{transform:rotate(180deg)}
+details.ep[open]>summary{border-bottom:3px solid #111;background:#ecfdf3;color:#111}
+.m{background:var(--green);color:#111;border:2px solid #111;border-radius:8px;padding:1px 9px;font-size:.78rem;font-weight:800}
+.body{padding:14px}
+.desc{margin:0 0 12px;font-size:.92rem}
+h4{margin:14px 0 6px;font-size:.78rem;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.86rem;border:2px solid #111;border-radius:8px;overflow:hidden}
+th,td{padding:6px 9px;text-align:left;border-bottom:1.5px solid rgba(17,17,17,.2);vertical-align:top}
+th{background:#fef08a;color:#111}
+.req{color:#dc2626;font-weight:800}
+details.sub{border:2px solid #111;border-radius:10px;margin:8px 0;overflow:hidden;background:var(--card)}
+details.sub>summary{cursor:pointer;list-style:none;padding:8px 11px;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:8px}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::before{content:"\25B8";transition:transform .15s}
+details.sub[open]>summary::before{transform:rotate(90deg)}
+.tag{margin-left:auto;font-size:.72rem;border:2px solid #111;border-radius:999px;padding:0 8px;color:#111}
+.t200{background:#bbf7d0}.t4{background:#fecaca}.treq{background:#bae6fd}
+.code{position:relative;margin:0;background:var(--code);color:var(--codeink);padding:12px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;overflow-x:auto;white-space:pre}
+.copy{position:absolute;top:6px;right:6px;background:#fff;color:#111;border:2px solid #111;border-radius:7px;font-size:.7rem;font-weight:800;padding:2px 8px;cursor:pointer}
+.note{font-size:.84rem;color:var(--muted)}
 </style>
 </head>
 <body>
-<a class="skip" href="#konten">Lewati ke konten</a>
+<header class="top">
+  <a class="ibtn" href="/dashboard" aria-label="Kembali ke dashboard"><i class="bi bi-arrow-left"></i></a>
+  <h1>Dokumentasi API</h1>
+  <button class="ibtn" id="themeBtn" aria-label="Ganti tema"><i class="bi bi-moon-fill"></i></button>
+</header>
 
-<div class="layout">
-<aside class="side" id="side">
-  <a class="brand" href="#ringkasan"><span class="brand-mark">XS</span><span>XS-Pedia <small>Dokumentasi</small></span></a>
-  <div class="topbar">
-    <a class="brand" href="#ringkasan"><span class="brand-mark">XS</span><span>XS-Pedia <small>Dokumentasi</small></span></a>
-    <div class="topbar-actions">
-      <button class="theme-btn" type="button" data-theme-toggle aria-label="Ganti tema">Tema</button>
-      <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="sideNav">Menu</button>
-    </div>
-  </div>
-  <div class="nav-wrap" id="sideNav">
-    <nav class="nav" aria-label="Daftar isi">
-      <div class="nav-label">Mulai</div>
-      <a href="#ringkasan">Ringkasan produk</a>
-      <a href="#mulai">Mulai cepat</a>
-      <div class="nav-label">Akun &amp; keamanan</div>
-      <a href="#akun-daftar">Daftar &amp; OTP</a>
-      <a href="#akun-login">Login &amp; aktivasi</a>
-      <a href="#akun-lupa">Lupa password</a>
-      <a href="#akun-ip">Whitelist IP</a>
-      <a href="#akun-riwayat">Riwayat login</a>
-      <a href="#akun-notif">Notifikasi</a>
-      <div class="nav-label">Pembayaran</div>
-      <a href="#deposit">Deposit Saldo QRIS</a>
-      <a href="#premium">Aplikasi Premium</a>
-      <div class="nav-label">API Premium (h2h)</div>
-      <a href="#api-auth">Autentikasi</a>
-      <a href="#api-profil">Profil &amp; saldo</a>
-      <a href="#api-stok">Stok premium</a>
-      <a href="#api-order">Buat order</a>
-      <a href="#api-cek">Cek order</a>
-      <div class="nav-label">Referensi</div>
-      <a href="#error">Kode error &amp; status</a>
-      <a href="#faq">FAQ</a>
-      <a href="#admin">Fitur admin</a>
-    </nav>
-  </div>
-  <div class="side-foot"><button class="theme-btn" type="button" data-theme-toggle aria-label="Ganti tema">Ganti tema terang / gelap</button></div>
-</aside>
+<main class="wrap">
+  <section class="panel">
+    <h2><i class="bi bi-lightning-charge-fill"></i> Mulai Cepat</h2>
+    <p>API ini khusus <b>Aplikasi Premium</b>. Semua respons berbentuk JSON dan metode request-nya <span class="k">GET</span>.</p>
+    <p>Base URL: <span class="k" id="baseUrl"></span></p>
+    <p>Autentikasi: kirim API Key lewat header <span class="k">X-APIKEY</span> atau query <span class="k">?apikey=KEY_ANDA</span>. API Key ada di halaman <a href="/profile">Profil</a>.</p>
+    <p>Pembayaran memakai <b>Saldo QRIS</b>. Isi saldo lewat menu <a href="/deposit">Deposit</a>.</p>
+    <p class="note">Catatan: akun harus terverifikasi, IP harus ada di whitelist (jika diaktifkan), dan jeda antar request minimal 1 detik (jika terlalu cepat dibalas HTTP 429).</p>
+  </section>
 
-<main class="main" id="konten">
-
-<!-- ================= RINGKASAN ================= -->
-<section id="ringkasan">
-  <div class="hero">
-    <span class="eyebrow">Dokumentasi resmi</span>
-    <h1>XS-Pedia</h1>
-    <p class="lead">XS-Pedia adalah layanan <strong>Aplikasi Premium</strong> digital. Pilih aplikasi, bayar, dan akun premium dikirim langsung ke Gmail Anda. Pembayaran lewat QRIS (XS-PEDIA Pay) atau Saldo QRIS. Untuk integrasi, tersedia API Premium (h2h).</p>
-  </div>
-
-  <div class="grid-3">
-    <div class="card">
-      <div class="ico">A</div>
-      <h4>Aplikasi Premium</h4>
-      <p>Akun premium per produk, dengan stok real-time. Bayar lewat QRIS atau langsung dari Saldo QRIS.</p>
-    </div>
-    <div class="card">
-      <div class="ico">S</div>
-      <h4>Saldo QRIS</h4>
-      <p>Isi saldo lewat QRIS (minimal Rp200). Saldo dipakai untuk membeli produk tanpa menunggu pembayaran QRIS per transaksi.</p>
-    </div>
-    <div class="card">
-      <div class="ico">API</div>
-      <h4>API Premium (h2h)</h4>
-      <p>Cek stok, buat order, dan ambil akun secara otomatis menggunakan API Key. Dibayar dari Saldo QRIS.</p>
-    </div>
-  </div>
-
-  <h3>Istilah penting</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Istilah</th><th>Arti</th></tr></thead>
-      <tbody>
-        <tr><td>Saldo QRIS</td><td>Dompet saldo akun Anda. Diisi lewat deposit QRIS dan dipakai untuk membayar Aplikasi Premium.</td></tr>
-        <tr><td>XS-PEDIA Pay</td><td>Penyedia pembayaran QRIS yang menerbitkan tagihan dan memproses pembayaran.</td></tr>
-        <tr><td>Produk / ID produk</td><td>Satu varian aplikasi premium, misalnya <code>canva1b</code>. ID dipakai pada endpoint API.</td></tr>
-        <tr><td>Order</td><td>Satu transaksi pembelian. Setiap order punya <code>order_id</code> (misalnya <code>PRM-...</code>).</td></tr>
-        <tr><td>reff_id</td><td>Kode referensi buatan Anda sendiri untuk API. Dipakai agar order yang sama tidak terpotong dua kali.</td></tr>
-        <tr><td>API Key</td><td>Kunci rahasia untuk API. Dikirim di header <code>X-APIKEY</code>.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section id="mulai">
-  <h2>Mulai cepat</h2>
-  <p class="intro">Empat langkah untuk memulai.</p>
-  <ol class="steps">
-    <li><strong>Daftar dan verifikasi Gmail</strong>Buat akun dengan Gmail aktif. Masukkan kode OTP 6 digit yang dikirim ke Gmail Anda.</li>
-    <li><strong>Isi Saldo QRIS (opsional)</strong>Deposit minimal Rp200 lewat QRIS. Saldo masuk otomatis setelah pembayaran berhasil.</li>
-    <li><strong>Pilih produk dan checkout</strong>Buka Aplikasi Premium, pilih produk, jumlah, dan metode bayar. Akun dikirim ke Gmail setelah order berhasil.</li>
-    <li><strong>Integrasi API (opsional)</strong>Ambil API Key dari halaman Profil, daftarkan IP server di whitelist, lalu uji dengan <code>GET /h2h/profile</code>.</li>
-  </ol>
-  <div class="callout warn">
-    <strong>Jaga kerahasiaan API Key</strong>
-    <p>Jangan bagikan API Key ke orang lain, jangan tulis di kode yang bersifat publik, dan jangan kirim lewat chat. Jika bocor, buat ulang API Key dari halaman Profil.</p>
-  </div>
-</section>
-
-<!-- ================= AKUN ================= -->
-<section id="akun">
-  <h2>Akun &amp; keamanan</h2>
-  <p class="intro">Pendaftaran, login, aktivasi, dan fitur keamanan akun.</p>
-
-  <h3 id="akun-daftar">Daftar dengan OTP Gmail</h3>
-  <p>Pendaftaran dilakukan dalam dua langkah. Akun baru dibuat hanya setelah kode OTP dimasukkan dengan benar.</p>
-  <ol class="steps">
-    <li><strong>Isi formulir</strong>Nama lengkap, username, Gmail, nomor HP, dan password (minimal 8 karakter).</li>
-    <li><strong>Terima kode OTP</strong>Kode 6 digit dikirim ke Gmail dan berlaku 5 menit.</li>
-    <li><strong>Masukkan kode</strong>Setelah kode cocok, akun aktif dan ID Card pendaftaran dikirim ke Gmail.</li>
-  </ol>
-  <div class="callout">
-    <strong>Catatan</strong>
-    <p>Username, Gmail, dan nomor HP harus unik. Jika kode sudah kedaluwarsa, ulangi pendaftaran dari awal.</p>
-  </div>
-
-  <h3 id="akun-login">Login &amp; aktivasi akun</h3>
-  <p>Login memakai <strong>username atau Gmail</strong> dan password. Setelah berhasil, sesi dibuat di perangkat Anda dan riwayat login dicatat.</p>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/auth/login</code><span class="auth-tag open">Tanpa login</span></div>
-    <div class="endpoint-body">
-      <p>Body (form atau JSON): <code>usernameOrEmail</code>, <code>password</code>.</p>
-    </div>
-  </div>
-  <p>Akun dinonaktifkan otomatis jika tidak login selama <strong>30 hari</strong>. Admin juga bisa menonaktifkan akun secara manual. Saat login ditolak karena akun nonaktif, sistem mengirim kode aktivasi ke Gmail:</p>
-  <ol class="steps">
-    <li><strong>Minta kode aktivasi</strong><code>POST /auth/activate/request-otp</code> dengan <code>usernameOrEmail</code> dan <code>password</code>. Jeda antar permintaan kode 60 detik.</li>
-    <li><strong>Verifikasi kode</strong><code>POST /auth/activate/verify</code> dengan <code>usernameOrEmail</code>, <code>password</code>, dan <code>otp</code>. Kode berlaku 5 menit dan maksimal 5 kali salah.</li>
-  </ol>
-
-  <h3 id="akun-lupa">Lupa password</h3>
-  <ol class="steps">
-    <li><strong>Buka halaman lupa password</strong>Masukkan Gmail, username, atau nomor HP yang terdaftar. Kode OTP dikirim ke Gmail akun tersebut (berlaku 5 menit).</li>
-    <li><strong>Buat password baru</strong>Masukkan kode OTP dan password baru (minimal 8 karakter).</li>
-  </ol>
-
-  <h3 id="akun-ip">Whitelist IP</h3>
-  <p>Whitelist IP membatasi <strong>dari alamat IP mana API Key Anda boleh dipakai</strong>. Fitur ini berlaku untuk API Premium (<code>X-APIKEY</code>).</p>
-  <ul>
-    <li><strong>Tambah IP</strong>Masukkan alamat IPv4 atau IPv6 yang valid. Selama daftar masih berisi <code>0.0.0.0</code>, menambah IP pertama akan menggantikannya.</li>
-    <li><strong>Hapus IP</strong>Menghapus satu IP. Jika daftar kosong, sistem kembali ke <code>0.0.0.0</code>.</li>
-    <li><strong>Ganti daftar</strong>Mengganti seluruh daftar IP dalam satu langkah.</li>
-    <li><strong>Mode terbuka</strong><code>0.0.0.0</code> berarti semua IP diizinkan. Ini pengaturan awal.</li>
-  </ul>
-  <div class="callout tip">
-    <strong>Rekomendasi</strong>
-    <p>Setelah integrasi berjalan, isi whitelist dengan IP server Anda saja. Jika IP server berubah, perbarui whitelist terlebih dahulu agar request tidak ditolak (403).</p>
-  </div>
-
-  <h3 id="akun-riwayat">Riwayat login</h3>
-  <p>Riwayat login menampilkan perangkat yang pernah login, berisi alamat IP dan waktu terakhir login.</p>
-  <ul>
-    <li><strong>Satu baris per IP.</strong> Login ulang dari IP yang sama tidak menambah baris baru. Waktunya diperbarui dan baris itu naik ke paling atas.</li>
-    <li><strong>Maksimal 20 riwayat</strong> disimpan. Halaman profil menampilkan 10 riwayat terbaru.</li>
-  </ul>
-  <h4>Keluarkan perangkat</h4>
-  <p>Anda bisa menghapus satu riwayat login untuk mengeluarkan perangkat tersebut dari akun. Kode OTP yang dikirim ke Gmail diperlukan untuk konfirmasi. Jika perangkat yang dikeluarkan adalah perangkat yang sedang Anda pakai, Anda langsung keluar.</p>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/profile/login-log/delete</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Body: <code>logId</code> (ID riwayat), <code>otp</code> (kode OTP dari Gmail).</p>
-    </div>
-  </div>
-
-  <h3 id="akun-notif">Notifikasi</h3>
-  <ul>
-    <li><strong>Gmail:</strong> OTP, ID Card pendaftaran, akun premium, dan notifikasi transaksi dikirim ke Gmail akun Anda.</li>
-    <li><strong>Telegram pemilik:</strong> Pemilik platform menerima notifikasi Telegram setiap ada pendaftaran baru dan setiap login. Ini aktif jika bot Telegram sudah dikonfigurasi di server.</li>
-    <li><strong>Pusat notifikasi:</strong> Daftar notifikasi aplikasi tersedia lewat endpoint <code>GET /api/notif</code> (publik, tanpa login).</li>
-  </ul>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/api/notif</code><span class="auth-tag open">Publik</span></div>
-    <div class="endpoint-body">
-      <p>Mengembalikan daftar pengumuman dalam bentuk <code>{ "success": true, "total": n, "data": [...] }</code>.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ================= DEPOSIT ================= -->
-<section id="deposit">
-  <h2>Deposit Saldo QRIS</h2>
-  <p class="intro">Isi Saldo QRIS lewat QRIS (XS-PEDIA Pay). Saldo masuk otomatis setelah pembayaran berhasil.</p>
-
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Aturan</th><th>Nilai</th></tr></thead>
-      <tbody>
-        <tr><td>Minimal deposit</td><td>Rp200. Nominal di bawah ini ditolak dengan status 400.</td></tr>
-        <tr><td>Maksimal deposit</td><td>Rp5.000.000 (tercantum pada info metode).</td></tr>
-        <tr><td>Biaya admin</td><td>Persen dari nominal, dibulatkan ke atas, ditambah biaya tetap bila diatur admin. Default 1,5% untuk user dan 0,7% untuk reseller. Nilai dapat diubah admin.</td></tr>
-        <tr><td>Saldo yang masuk</td><td>Sebesar <strong>nominal</strong> yang Anda pilih. Biaya admin ditanggung saat membayar.</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Alur deposit</h3>
-  <ol class="steps">
-    <li><strong>Pilih nominal</strong>Masukkan nominal minimal Rp200. Sistem menghitung biaya admin dan total yang harus dibayar.</li>
-    <li><strong>Bayar QRIS</strong>Scan QRIS yang tampil, lalu bayar tepat sesuai total. Tagihan memiliki batas waktu, dan waktu kedaluwarsanya ditampilkan di layar.</li>
-    <li><strong>Saldo masuk otomatis</strong>Sistem mengecek status tiap sekitar 10 detik. Saat status <code>success</code>, Saldo QRIS bertambah sebesar nominal.</li>
-    <li><strong>Batalkan bila perlu</strong>Deposit yang masih <code>pending</code> bisa dibatalkan. Jika pembayaran sudah masuk, pembatalan ditolak.</li>
-  </ol>
-
-  <h3>Status deposit</h3>
-  <div class="statuses">
-    <span class="badge b-warn">pending</span> <span class="badge b-info">processing</span> <span class="badge b-ok">success</span> <span class="badge b-mute">expired</span> <span class="badge b-mute">cancelled</span> <span class="badge b-err">failed</span>
-  </div>
-  <ul>
-    <li><code>pending</code> / <code>processing</code>: menunggu pembayaran.</li>
-    <li><code>success</code>: pembayaran diterima dan saldo sudah masuk.</li>
-    <li><code>expired</code>: batas waktu QRIS habis. Tidak ada saldo yang masuk.</li>
-    <li><code>cancelled</code>: dibatalkan sebelum dibayar.</li>
-    <li><code>failed</code>: pembayaran gagal diproses.</li>
-  </ul>
-
-  <h3>Endpoint deposit</h3>
-  <p>Semua endpoint deposit memerlukan login (sesi browser). Path lengkap di bawah ini sesuai router di server.</p>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/deposit/metode</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Mengambil info metode QRIS: minimal, maksimal, biaya admin, dan status layanan (<code>aktif</code> / <code>nonaktif</code>).</p>
-    </div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/deposit/create</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Body: <code>nominal</code> (angka, minimal 200). Membuat tagihan QRIS dan mengembalikan <code>id</code> deposit (format <code>DP-...</code>), <code>qris_string</code>, <code>qr_image</code>, <code>total_amount</code>, dan <code>expires_at</code>.</p>
-    </div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/deposit/status</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Body: <code>id</code> (ID deposit dari create). Mengembalikan status terbaru.</p>
-    </div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/deposit/cancel</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Body: <code>id</code>. Hanya berlaku untuk deposit <code>pending</code>.</p>
-    </div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/api/deposit/summary</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Mengembalikan <code>saldo_sisa</code> dan <code>saldoQris2</code> (Saldo QRIS) akun Anda.</p>
-    </div>
-  </div>
-
-  <h4>Contoh respons create</h4>
-  <div class="codebox"><div class="codebox-head"><span>json</span><button class="copy" type="button">Salin</button></div>
-<pre><code>{
+  <!-- 1. PROFILE -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/profile</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Melihat profil akun dan sisa Saldo QRIS.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/profile' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
   "success": true,
   "data": {
-    "id": "DP-1234567",
-    "nominal": 50000,
-    "fee": 750,
-    "total_amount": 50750,
-    "get_balance": 50000,
-    "status": "pending",
-    "qris_string": "00020101021226...",
-    "qr_image": "https://YOUR_DOMAIN/api/deposit/qr/DP-1234567.png",
-    "expires_at": "2026-12-15T10:15:00.000Z"
-  }
-}</code></pre></div>
-</section>
-
-<!-- ================= APLIKASI PREMIUM ================= -->
-<section id="premium">
-  <h2>Aplikasi Premium</h2>
-  <p class="intro">Beli akun premium per produk lewat halaman Aplikasi Premium. Akun dikirim ke Gmail dan juga tampil di detail pesanan.</p>
-
-  <h3>Cara membeli</h3>
-  <ol class="steps">
-    <li><strong>Pilih aplikasi dan varian</strong>Produk dikelompokkan per aplikasi. Setiap varian memiliki harga dan stok sendiri.</li>
-    <li><strong>Tentukan jumlah</strong>Minimal 1, maksimal 50 akun per order. Stok harus cukup untuk jumlah yang dipilih.</li>
-    <li><strong>Pilih metode bayar</strong>Bayar dengan <strong>QRIS</strong> atau <strong>Saldo QRIS</strong>.</li>
-    <li><strong>Terima akun</strong>Setelah order berhasil, akun ditampilkan di detail pesanan dan dikirim ke Gmail.</li>
-  </ol>
-
-  <h3>Bayar dengan QRIS</h3>
-  <ul>
-    <li>Total = harga × jumlah + biaya admin QRIS (persen, default 1,5% user / 0,7% reseller).</li>
-    <li>Batas waktu QRIS umumnya <strong>15 menit</strong>. Jika lewat batas waktu, order berstatus <code>expired</code> dan stok dikembalikan.</li>
-    <li>Maksimal <strong>5 order pending</strong> bersamaan. Selesaikan atau batalkan dulu sebelum membuat order baru.</li>
-    <li>Status diperbarui otomatis. Endpoint cek status juga tersedia untuk pengecekan manual.</li>
-  </ul>
-
-  <h3>Bayar dengan Saldo QRIS</h3>
-  <ul>
-    <li>Order langsung berstatus <code>success</code> jika Saldo QRIS mencukupi. Tidak ada biaya admin.</li>
-    <li>Jika terjadi kesalahan saat proses, saldo dikembalikan otomatis.</li>
-  </ul>
-
-  <h3>Status order</h3>
-  <div class="statuses">
-    <span class="badge b-warn">pending</span> <span class="badge b-ok">success</span> <span class="badge b-mute">cancelled</span> <span class="badge b-mute">expired</span> <span class="badge b-err">failed</span>
-  </div>
-  <ul>
-    <li><code>pending</code>: menunggu pembayaran QRIS.</li>
-    <li><code>success</code>: pembayaran diterima, akun sudah terisi di detail pesanan.</li>
-    <li><code>cancelled</code>: dibatalkan sebelum dibayar.</li>
-    <li><code>expired</code>: QRIS kedaluwarsa tanpa pembayaran.</li>
-    <li><code>failed</code>: order gagal diproses.</li>
-  </ul>
-
-  <h3>Email akun</h3>
-  <p>Setelah order <code>success</code>, detail akun dikirim ke Gmail akun Anda. Status pengiriman email (<code>emailUserStatus</code>) tersimpan di detail order. Jika email belum masuk, cek folder spam dan buka detail pesanan. Akun tetap bisa dilihat di sana.</p>
-
-  <h3>Endpoint web</h3>
-  <p>Endpoint ini dipakai halaman Aplikasi Premium dan memerlukan login (sesi browser).</p>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/api/premium/products</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body"><p>Daftar aplikasi beserta varian, harga, dan stok.</p></div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/api/premium/balance</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body"><p>Saldo QRIS akun Anda, dalam bentuk <code>data.qris</code>.</p></div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/premium/order/create</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body">
-      <p>Body JSON: <code>productId</code>, <code>qty</code>, <code>paymentMethod</code> (<code>qris</code> atau <code>saldo</code>). Untuk <code>qris</code>, respons berisi <code>qrisString</code>, <code>qrImage</code>, <code>total</code>, dan <code>expiresAt</code>. Untuk <code>saldo</code>, order langsung sukses dan respons berisi <code>paidWithSaldo: true</code>.</p>
-    </div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/premium/order/status</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body"><p>Body: <code>orderId</code>. Mengecek status terbaru ke penyedia pembayaran dan memperbarui order.</p></div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-post">POST</span><code>/api/premium/order/cancel</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body"><p>Body: <code>orderId</code>. Hanya untuk order <code>pending</code>. Jika pembayaran ternyata sudah masuk, pembatalan ditolak.</p></div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/api/premium/order/detail/:orderId</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body"><p>Detail satu order milik Anda, termasuk akun jika statusnya <code>success</code>.</p></div>
-  </div>
-
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/api/premium/history</code><span class="auth-tag">Login diperlukan</span></div>
-    <div class="endpoint-body"><p>Riwayat order Anda, maksimal 200 terbaru.</p></div>
-  </div>
-</section>
-
-<!-- ================= API ================= -->
-<section id="api">
-  <h2>API Premium (h2h)</h2>
-  <p class="intro">Integrasi otomatis untuk cek stok, membuat order, dan mengambil akun. Pembayaran selalu dari <strong>Saldo QRIS</strong>. Base URL: <code>https://YOUR_DOMAIN</code>.</p>
-
-  <h3 id="api-auth">Autentikasi</h3>
-  <p>Kirim API Key di salah satu tempat berikut:</p>
-  <div class="codebox"><div class="codebox-head"><span>header (direkomendasikan)</span><button class="copy" type="button">Salin</button></div>
-<pre><code>X-APIKEY: YOUR_API_KEY</code></pre></div>
-  <p>Atau sebagai query <code>?apikey=YOUR_API_KEY</code>. Cara ini kurang aman karena URL bisa tercatat di log server dan proxy. Gunakan header bila memungkinkan.</p>
-
-  <h4>Aturan akses</h4>
-  <ul>
-    <li>Akun harus <strong>aktif dan terverifikasi</strong>.</li>
-    <li>IP pemanggil harus ada di <strong>whitelist</strong>, kecuali whitelist berisi <code>0.0.0.0</code>.</li>
-    <li>Setiap API Key hanya bisa memproses <strong>satu request dalam satu waktu</strong> (kunci sekitar 1 detik). Request kedua yang masuk saat kunci aktif akan ditolak dengan status 429. Coba lagi sebentar kemudian.</li>
-  </ul>
-
-  <div class="callout tip">
-    <strong>Format respons</strong>
-    <p>Sukses: <code>{ "success": true, ... }</code>. Gagal: <code>{ "success": false, "message": "..." }</code>. Nilai uang dalam rupiah dengan angka bulat.</p>
-  </div>
-
-  <h3 id="api-profil">Profil &amp; saldo</h3>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/h2h/profile</code><span class="auth-tag">X-APIKEY</span></div>
-    <div class="endpoint-body">
-      <p>Mengambil profil dan Saldo QRIS akun. Cocok untuk tes koneksi.</p>
-    </div>
-  </div>
-  <div class="codebox"><div class="codebox-head"><span>bash</span><button class="copy" type="button">Salin</button></div>
-<pre><code>curl "https://YOUR_DOMAIN/h2h/profile" \
-  -H "X-APIKEY: YOUR_API_KEY"</code></pre></div>
-  <div class="codebox"><div class="codebox-head"><span>json</span><button class="copy" type="button">Salin</button></div>
-<pre><code>{
-  "success": true,
-  "data": {
-    "username": "contoh",
-    "fullname": "Nama Contoh",
-    "email": "email@example.com",
+    "username": "budi",
+    "fullname": "Budi Santoso",
+    "email": "budi@gmail.com",
     "role": "user",
-    "saldo_qris": 85000
+    "saldo_qris": 50000
   }
-}</code></pre></div>
-
-  <h3 id="api-stok">Stok premium</h3>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/h2h/premium/stok</code><span class="auth-tag">X-APIKEY</span></div>
-    <div class="endpoint-body">
-      <p>Daftar produk dan stok tersedia. Parameter opsional:</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Parameter</th><th>Keterangan</th></tr></thead>
-          <tbody>
-            <tr><td>id</td><td>ID produk, misalnya <code>canva1b</code>. Jika tidak ditemukan, respons 404.</td></tr>
-            <tr><td>search</td><td>Cari berdasarkan nama atau ID produk (tidak case-sensitive).</td></tr>
-          </tbody>
-        </table>
-      </div>
+}</pre></details>
+      <details class="sub"><summary>Respon gagal <span class="tag t4">401</span></summary>
+<pre class="code">{ "success": false, "message": "Invalid API Key" }</pre></details>
     </div>
-  </div>
-  <p>Setiap item berisi <code>id</code>, <code>nama</code>, <code>group</code>, <code>kategori_detail</code>, <code>deskripsi</code>, <code>snk</code>, <code>harga</code>, <code>stok</code> (jumlah tersedia), <code>status</code> (<code>tersedia</code> atau <code>habis</code>), dan <code>logo</code>.</p>
-  <div class="codebox"><div class="codebox-head"><span>bash</span><button class="copy" type="button">Salin</button></div>
-<pre><code>curl "https://YOUR_DOMAIN/h2h/premium/stok?search=canva" \
-  -H "X-APIKEY: YOUR_API_KEY"</code></pre></div>
-  <div class="codebox"><div class="codebox-head"><span>json</span><button class="copy" type="button">Salin</button></div>
-<pre><code>{
+  </details>
+
+  <!-- 2. STOK -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/premium/stok</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Melihat daftar produk beserta harga dan stok. Bisa difilter dengan <span class="k">id</span> atau <span class="k">search</span>.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span></td><td>query</td><td>ID produk, contoh <span class="k">canva1b</span></td></tr>
+        <tr><td><span class="k">search</span></td><td>query</td><td>Cari berdasarkan nama atau ID produk</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/stok?search=canva' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
   "success": true,
   "total": 1,
   "data": [
@@ -630,311 +115,151 @@ details p:last-child{margin-bottom:0}
       "id": "canva1b",
       "nama": "Canva Pro 1 Bulan",
       "group": "Canva",
-      "kategori_detail": "Desain",
-      "deskripsi": "Akun premium 1 bulan",
-      "snk": "Dilarang mengubah password akun",
-      "harga": 15000,
+      "kategori_detail": "Editing",
+      "deskripsi": "Akun Canva Pro 1 bulan",
+      "snk": "Garansi 7 hari",
+      "harga": 500,
       "stok": 12,
       "status": "tersedia",
-      "logo": null
+      "logo": "/api/premium/logo/abc123"
     }
   ]
-}</code></pre></div>
-
-  <h3 id="api-order">Buat order</h3>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/h2h/premium/order/create</code><span class="auth-tag">X-APIKEY</span></div>
-    <div class="endpoint-body">
-      <p>Membuat order dan memotong Saldo QRIS. Jika berhasil, akun langsung ada di respons dan juga dikirim ke email.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Parameter</th><th>Wajib</th><th>Keterangan</th></tr></thead>
-          <tbody>
-            <tr><td>id</td><td><span class="badge b-err">ya</span></td><td>ID produk (lihat stok).</td></tr>
-            <tr><td>qty</td><td><span class="badge b-mute">tidak</span></td><td>Jumlah akun, default 1, maksimal 50.</td></tr>
-            <tr><td>reff_id</td><td><span class="badge b-mute">tidak</span></td><td>Kode referensi unik dari sistem Anda. Huruf, angka, <code>-</code>, dan <code>_</code>, maksimal 64 karakter. Jika dikirim ulang, order lama dikembalikan dan saldo tidak dipotong lagi.</td></tr>
-            <tr><td>saldo</td><td><span class="badge b-mute">tidak</span></td><td>Gunakan <code>qris</code> (default).</td></tr>
-          </tbody>
-        </table>
-      </div>
+}</pre></details>
+      <details class="sub"><summary>Respon gagal <span class="tag t4">404</span></summary>
+<pre class="code">{ "success": false, "message": "Produk tidak ditemukan." }</pre></details>
     </div>
-  </div>
-  <div class="codebox"><div class="codebox-head"><span>bash</span><button class="copy" type="button">Salin</button></div>
-<pre><code>curl "https://YOUR_DOMAIN/h2h/premium/order/create?id=canva1b&amp;qty=1&amp;reff_id=INV-0001&amp;saldo=qris" \
-  -H "X-APIKEY: YOUR_API_KEY"</code></pre></div>
-  <div class="codebox"><div class="codebox-head"><span>json</span><button class="copy" type="button">Salin</button></div>
-<pre><code>{
+  </details>
+
+  <!-- 3. ORDER CREATE -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/premium/order/create</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Membuat order dan langsung dibayar dengan Saldo QRIS. Jika berhasil, detail akun dikembalikan di respons dan dikirim ke email akun Anda.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span> <span class="req">*</span></td><td>query</td><td>ID produk</td></tr>
+        <tr><td><span class="k">qty</span></td><td>query</td><td>Jumlah akun, default 1, maksimal 50</td></tr>
+        <tr><td><span class="k">reff_id</span></td><td>query</td><td>ID referensi buatan Anda (huruf, angka, - dan _, maks 64). Jika dipakai ulang, saldo tidak dipotong dua kali.</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/create?id=canva1b&qty=1&reff_id=INV-001' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
   "success": true,
   "message": "Pesanan berhasil. Detail akun juga dikirim ke email Anda.",
   "data": {
-    "order_id": "PRM-M2K9X7AB12CD",
-    "reff_id": "INV-0001",
+    "order_id": "PRM-MJ3K9ZAB1C",
+    "reff_id": "INV-001",
     "id": "canva1b",
     "produk": "Canva Pro 1 Bulan",
     "qty": 1,
-    "harga_satuan": 15000,
-    "total": 15000,
+    "harga_satuan": 500,
+    "total": 500,
     "status": "success",
     "metode": "saldo",
     "accounts": [
       {
-        "email": "akun1@example.com",
-        "password": "contoh-password",
-        "profil": "Profil 1",
+        "email": "akun@mail.com",
+        "password": "rahasia123",
+        "profil": null,
         "pin": null,
         "twofa": null
       }
     ],
-    "created_at": "2026-12-15T10:00:00.000Z",
-    "paid_at": "2026-12-15T10:00:00.000Z",
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": "2026-12-16T01:00:00.000Z",
     "saldo_source": "qris",
-    "sisa_saldo": 70000,
-    "sisa_saldo_qris": 70000,
+    "sisa_saldo": 49500,
+    "sisa_saldo_qris": 49500,
     "email_terkirim": true
   }
-}</code></pre></div>
-
-  <h4>Contoh respons jika reff_id sudah pernah dipakai</h4>
-  <div class="codebox"><div class="codebox-head"><span>json</span><button class="copy" type="button">Salin</button></div>
-<pre><code>{
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: stok kurang <span class="tag t4">409</span></summary>
+<pre class="code">{ "success": false, "message": "Stok tidak cukup. Tersisa 3.", "stok": 3 }</pre></details>
+      <details class="sub"><summary>Respon gagal: saldo kurang <span class="tag t4">400</span></summary>
+<pre class="code">{ "success": false, "message": "Saldo QRIS tidak mencukupi. Gunakan pembayaran QRIS." }</pre></details>
+      <details class="sub"><summary>Respon: reff_id sudah dipakai <span class="tag t200">200</span></summary>
+<pre class="code">{
   "success": true,
   "duplicate": true,
   "message": "reff_id sudah pernah dipakai. Menampilkan order sebelumnya, saldo tidak dipotong lagi.",
-  "data": { "order_id": "PRM-M2K9X7AB12CD", "reff_id": "INV-0001", "status": "success", "...": "..." }
-}</code></pre></div>
-
-  <h3 id="api-cek">Cek order</h3>
-  <div class="endpoint">
-    <div class="endpoint-head"><span class="method m-get">GET</span><code>/h2h/premium/order/check</code><span class="auth-tag">X-APIKEY</span></div>
-    <div class="endpoint-body">
-      <p>Cek order milik akun Anda. Isi salah satu: <code>id</code> (atau <code>order_id</code>) atau <code>reff_id</code>. Akun hanya ditampilkan jika statusnya <code>success</code>.</p>
+  "data": { "order_id": "PRM-MJ3K9ZAB1C", "status": "success", "...": "..." }
+}</pre></details>
     </div>
-  </div>
-  <div class="codebox"><div class="codebox-head"><span>bash</span><button class="copy" type="button">Salin</button></div>
-<pre><code>curl "https://YOUR_DOMAIN/h2h/premium/order/check?reff_id=INV-0001" \
-  -H "X-APIKEY: YOUR_API_KEY"</code></pre></div>
-  <div class="codebox"><div class="codebox-head"><span>json</span><button class="copy" type="button">Salin</button></div>
-<pre><code>{
+  </details>
+
+  <!-- 4. ORDER CHECK -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/premium/order/check</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Mengecek status order. Isi salah satu: <span class="k">id</span> (order_id) atau <span class="k">reff_id</span>.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span></td><td>query</td><td>Order ID dari respons create</td></tr>
+        <tr><td><span class="k">reff_id</span></td><td>query</td><td>ID referensi saat create</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/check?id=PRM-MJ3K9ZAB1C' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
   "success": true,
   "data": {
-    "order_id": "PRM-M2K9X7AB12CD",
-    "reff_id": "INV-0001",
+    "order_id": "PRM-MJ3K9ZAB1C",
+    "reff_id": "INV-001",
     "id": "canva1b",
     "produk": "Canva Pro 1 Bulan",
     "qty": 1,
-    "harga_satuan": 15000,
-    "total": 15000,
+    "harga_satuan": 500,
+    "total": 500,
     "status": "success",
     "metode": "saldo",
-    "accounts": [ { "email": "akun1@example.com", "password": "contoh-password", "profil": "Profil 1", "pin": null, "twofa": null } ],
-    "created_at": "2026-12-15T10:00:00.000Z",
-    "paid_at": "2026-12-15T10:00:00.000Z"
+    "accounts": [ { "email": "akun@mail.com", "password": "rahasia123", "profil": null, "pin": null, "twofa": null } ],
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": "2026-12-16T01:00:00.000Z"
   }
-}</code></pre></div>
-
-  <h4>Contoh integrasi (JavaScript)</h4>
-  <div class="codebox"><div class="codebox-head"><span>javascript</span><button class="copy" type="button">Salin</button></div>
-<pre><code>const BASE = "https://YOUR_DOMAIN";
-const KEY  = "YOUR_API_KEY";
-
-async function buatOrder(productId, qty, reffId) {
-  const url = new URL(BASE + "/h2h/premium/order/create");
-  url.searchParams.set("id", productId);
-  url.searchParams.set("qty", qty);
-  url.searchParams.set("reff_id", reffId);
-  url.searchParams.set("saldo", "qris");
-
-  const res = await fetch(url, { headers: { "X-APIKEY": KEY } });
-  const json = await res.json();
-  if (!json.success) throw new Error(json.message);
-  return json.data;
-}</code></pre></div>
-</section>
-
-<!-- ================= ERROR ================= -->
-<section id="error">
-  <h2>Kode error &amp; status</h2>
-  <p class="intro">Semua error API memakai format <code>{ "success": false, "message": "..." }</code>. Kadang disertai field tambahan, misalnya <code>stok</code> atau <code>your_ip</code>.</p>
-
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Kode</th><th>Arti</th><th>Penyebab umum &amp; solusi</th></tr></thead>
-      <tbody>
-        <tr><td>400</td><td>Request tidak valid</td><td>Parameter wajib kosong, <code>qty</code> di luar rentang, <code>reff_id</code> tidak valid, atau API Key tidak dikirim. Saldo QRIS tidak mencukupi juga dikembalikan dengan 400.</td></tr>
-        <tr><td>401</td><td>API Key tidak valid</td><td>Periksa kembali API Key. Buat ulang dari halaman Profil jika lupa.</td></tr>
-        <tr><td>403</td><td>Akses ditolak</td><td>Akun nonaktif, akun belum terverifikasi, atau IP pemanggil tidak ada di whitelist (respons menyertakan <code>your_ip</code>). Tambahkan IP ke whitelist.</td></tr>
-        <tr><td>404</td><td>Tidak ditemukan</td><td>Produk atau order tidak ada, atau order bukan milik akun Anda.</td></tr>
-        <tr><td>409</td><td>Stok tidak cukup</td><td>Jumlah yang diminta melebihi stok. Respons menyertakan <code>stok</code> (sisa tersedia).</td></tr>
-        <tr><td>429</td><td>Terlalu cepat</td><td>Request kedua masuk saat request sebelumnya masih diproses. Tunggu sebentar lalu ulangi.</td></tr>
-        <tr><td>500</td><td>Error server</td><td>Terjadi kesalahan internal. Jika order sudah sempat dipotong, saldo dikembalikan otomatis. Cek ulang dengan <code>reff_id</code> sebelum mengulang.</td></tr>
-        <tr><td>502</td><td>Penyedia QRIS gagal</td><td>Tagihan QRIS tidak bisa dibuat atau dibatalkan. Coba lagi beberapa saat kemudian.</td></tr>
-        <tr><td>503</td><td>QRIS belum tersedia</td><td>Layanan pembayaran QRIS belum dikonfigurasi di server. Hubungi admin.</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Status umum</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Status</th><th>Berlaku untuk</th><th>Arti</th></tr></thead>
-      <tbody>
-        <tr><td><span class="badge b-warn">pending</span></td><td>Deposit, order</td><td>Menunggu pembayaran QRIS.</td></tr>
-        <tr><td><span class="badge b-info">processing</span></td><td>Deposit</td><td>Pembayaran sedang diproses. Diperlakukan seperti pending.</td></tr>
-        <tr><td><span class="badge b-ok">success</span></td><td>Deposit, order</td><td>Berhasil. Saldo sudah masuk atau akun sudah terisi.</td></tr>
-        <tr><td><span class="badge b-mute">expired</span></td><td>Deposit, order</td><td>Melewati batas waktu pembayaran.</td></tr>
-        <tr><td><span class="badge b-mute">cancelled</span></td><td>Deposit, order</td><td>Dibatalkan sebelum dibayar.</td></tr>
-        <tr><td><span class="badge b-err">failed</span></td><td>Deposit, order</td><td>Gagal diproses.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- ================= FAQ ================= -->
-<section id="faq">
-  <h2>FAQ</h2>
-  <details>
-    <summary>Saya sudah bayar QRIS tapi saldo belum masuk. Apa yang harus dilakukan?</summary>
-    <p>Sistem mengecek pembayaran secara otomatis tiap beberapa detik. Tunggu sebentar lalu muat ulang halaman, dan cek status di riwayat. Jika statusnya masih <code>pending</code> setelah beberapa menit, hubungi admin dengan ID deposit.</p>
+}</pre></details>
+      <details class="sub"><summary>Respon gagal <span class="tag t4">404</span></summary>
+<pre class="code">{ "success": false, "message": "Order premium tidak ditemukan di akun Anda." }</pre></details>
+    </div>
   </details>
-  <details>
-    <summary>Akun premium tidak masuk ke email. Apa yang harus dilakukan?</summary>
-    <p>Cek folder spam. Detail akun juga tampil di detail pesanan (untuk web) atau di respons API dan <code>/h2h/premium/order/check</code> (untuk API).</p>
-  </details>
-  <details>
-    <summary>Apakah pembayaran Saldo QRIS dikenai biaya admin?</summary>
-    <p>Tidak. Pembayaran dengan Saldo QRIS dipotong sebesar harga x jumlah. Biaya admin hanya berlaku untuk pembayaran QRIS dan deposit.</p>
-  </details>
-  <details>
-    <summary>Apa beda <code>order_id</code> dan <code>reff_id</code>?</summary>
-    <p><code>order_id</code> dibuat sistem (misalnya <code>PRM-...</code>). <code>reff_id</code> dibuat sistem Anda sendiri. Gunakan <code>reff_id</code> sebagai kunci unik di sisi Anda agar request ulang tidak membuat order ganda.</p>
-  </details>
-  <details>
-    <summary>Kenapa API saya ditolak dengan status 403?</summary>
-    <p>Kemungkinan IP pemanggil belum ada di whitelist, atau akun belum aktif. Respons 403 untuk IP menyertakan <code>your_ip</code>. Tambahkan IP tersebut lewat halaman Profil, lalu coba lagi.</p>
-  </details>
-  <details>
-    <summary>Akun saya nonaktif karena lama tidak login. Bagaimana cara mengaktifkannya?</summary>
-    <p>Login dengan username atau Gmail dan password. Sistem akan mengirim kode aktivasi ke Gmail. Masukkan kode tersebut untuk mengaktifkan kembali akun.</p>
-  </details>
-  <details>
-    <summary>Apakah saya bisa membatalkan order?</summary>
-    <p>Order QRIS yang masih <code>pending</code> bisa dibatalkan. Order yang sudah <code>success</code> tidak bisa dibatalkan dari sistem.</p>
-  </details>
-</section>
 
-<!-- ================= ADMIN ================= -->
-<section id="admin">
-  <h2>Fitur admin</h2>
-  <p class="intro">Bagian ini untuk admin platform. Akses fitur ini memerlukan akun admin.</p>
-  <ul>
-    <li><strong>Pengguna:</strong> melihat data user, verifikasi akun, mengatur status aktif, menyetel saldo, dan mengirim notifikasi ke member.</li>
-    <li><strong>Deposit:</strong> meninjau dan memperbarui status deposit Saldo QRIS.</li>
-    <li><strong>Premium:</strong> mengelola aplikasi dan varian produk, menambah stok, serta meninjau order dan mengirim ulang akun.</li>
-    <li><strong>Biaya:</strong> mengatur persen dan biaya tetap QRIS untuk user dan reseller.</li>
-  </ul>
-</section>
-
-<div class="foot">
-  <p>Dokumentasi ini mengikuti fitur yang tersedia saat ini. Jika ada perubahan pada endpoint, versi terbaru akan diumumkan lewat halaman ini.</p>
-</div>
-
+  <section class="panel">
+    <h2><i class="bi bi-exclamation-triangle-fill"></i> Kode Error Umum</h2>
+    <table><tr><th>HTTP</th><th>Arti</th></tr>
+      <tr><td>400</td><td>Parameter salah / API Key tidak dikirim / saldo kurang</td></tr>
+      <tr><td>401</td><td>API Key tidak valid</td></tr>
+      <tr><td>403</td><td>Akun belum terverifikasi, nonaktif, atau IP tidak ada di whitelist</td></tr>
+      <tr><td>404</td><td>Produk atau order tidak ditemukan</td></tr>
+      <tr><td>409</td><td>Stok tidak cukup</td></tr>
+      <tr><td>429</td><td>Request terlalu cepat, tunggu sebentar</td></tr>
+      <tr><td>500</td><td>Kesalahan server</td></tr></table>
+  </section>
 </main>
-</div>
 
 <script>
-(function () {
-  "use strict";
-
-  var root = document.documentElement;
-
-  // ---------- tema ----------
-  function applyTheme(t) {
-    if (t === "light" || t === "dark") root.setAttribute("data-theme", t);
-    else root.removeAttribute("data-theme");
-  }
-  function currentTheme() {
-    var t = root.getAttribute("data-theme");
-    if (t) return t;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  try { applyTheme(localStorage.getItem("xs-doc-theme")); } catch (e) { /* abaikan */ }
-  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var next = currentTheme() === "dark" ? "light" : "dark";
-      applyTheme(next);
-      try { localStorage.setItem("xs-doc-theme", next); } catch (e) { /* abaikan */ }
-    });
-  });
-
-  // ---------- menu mobile ----------
-  var side = document.getElementById("side");
-  var menuBtn = document.getElementById("menuBtn");
-  function setMenu(open) {
-    side.classList.toggle("open", open);
-    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    menuBtn.textContent = open ? "Tutup" : "Menu";
-  }
-  menuBtn.addEventListener("click", function () {
-    setMenu(!side.classList.contains("open"));
-  });
-  document.querySelectorAll(".nav a").forEach(function (a) {
-    a.addEventListener("click", function () { setMenu(false); });
-  });
-
-  // ---------- tombol salin ----------
-  function fallbackCopy(text) {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
-  }
-  document.querySelectorAll(".copy").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var box = btn.closest(".codebox");
-      var codeEl = box && box.querySelector("code");
-      var text = codeEl ? codeEl.textContent : "";
-      var done = function (ok) {
-        btn.textContent = ok ? "Tersalin" : "Gagal";
-        btn.classList.toggle("done", ok);
-        setTimeout(function () {
-          btn.textContent = "Salin";
-          btn.classList.remove("done");
-        }, 1600);
-      };
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
-          return;
-        }
-      } catch (e) { /* lanjut ke fallback */ }
-      done(fallbackCopy(text));
-    });
-  });
-
-  // ---------- highlight daftar isi saat scroll ----------
-  var links = Array.prototype.slice.call(document.querySelectorAll(".nav a[href^='#']"));
-  var byId = {};
-  links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
-  if ("IntersectionObserver" in window) {
-    var targets = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); }).filter(Boolean);
-    var setActive = function (id) {
-      links.forEach(function (a) { a.classList.remove("active"); });
-      if (byId[id]) byId[id].classList.add("active");
+(function(){
+  var base = location.origin;
+  document.getElementById('baseUrl').textContent = base;
+  document.querySelectorAll('pre[data-tpl]').forEach(function(p){ p.textContent = p.getAttribute('data-tpl').replace(/\{BASE\}/g, base); });
+  document.querySelectorAll('pre.code').forEach(function(p){
+    var raw = p.textContent;
+    var b = document.createElement('button'); b.type='button'; b.className='copy'; b.textContent='Salin';
+    b.onclick = function(){
+      var t = raw;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ b.textContent='Tersalin'; setTimeout(function(){b.textContent='Salin'},1200); }).catch(function(){ b.textContent='Gagal'; });
     };
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) setActive(en.target.id);
-      });
-    }, { rootMargin: "-20% 0px -70% 0px", threshold: 0 });
-    targets.forEach(function (t) { io.observe(t); });
-  }
+    p.appendChild(b);
+  });
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  var saved = null; try { saved = localStorage.getItem('theme'); } catch(e){}
+  if (saved) root.setAttribute('data-theme', saved);
+  btn.onclick = function(){
+    var n = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', n);
+    try { localStorage.setItem('theme', n); } catch(e){}
+  };
 })();
 </script>
 </body>
