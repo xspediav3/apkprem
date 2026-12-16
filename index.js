@@ -3054,15 +3054,21 @@ module.exports = {
   hasSmtpConfig,
   Otp,
 };
-// Setiap modul endpoint dimuat dengan aman: jika satu file gagal dimuat (misalnya file hilang
-// saat upload), route lain tetap jalan dan error-nya tercatat di log, tidak menjatuhkan function.
-function mountSafely(basePath, modulePath) {
+// Setiap modul endpoint dimuat dengan aman: jika satu file gagal dimuat, route lain tetap jalan
+// dan error aslinya dicatat di log + ditampilkan di respons (tidak menjatuhkan function / 500 total).
+// PENTING (Vercel): require() HARUS memakai path literal ("./endpoint/premium"), bukan variabel.
+// Bundler Vercel (@vercel/node) hanya menyertakan file yang bisa dilacak dari require literal;
+// path dari variabel membuat folder endpoint/ tidak ikut ter-deploy -> "Modul ... gagal dimuat di server".
+const mountErrors = {};
+function mountSafely(basePath, name, loader) {
   try {
-    app.use(basePath, require(modulePath));
+    app.use(basePath, loader());
   } catch (err) {
-    console.error(`[mount] gagal memuat ${modulePath}:`, err?.message || err);
+    const detail = err?.message || String(err);
+    mountErrors[name] = detail;
+    console.error(`[mount] gagal memuat ${name}:`, err?.stack || detail);
     app.use(basePath, (req, res) =>
-      res.status(500).json({ success: false, message: `Modul ${modulePath} gagal dimuat di server` })
+      res.status(503).json({ success: false, message: `Modul ${name} belum bisa dimuat di server.`, detail })
     );
   }
 }
@@ -3098,10 +3104,25 @@ app.get("/admin/data/users", requireAdmin, async (req, res) => {
   }
 });
 
-mountSafely("/h2h", "./endpoint/api");
-mountSafely("/api/deposit", "./endpoint/deposit");
-mountSafely("/admin", "./endpoint/admin");
-mountSafely("/api/premium", "./endpoint/premium");
+mountSafely("/h2h", "./endpoint/api", () => require("./endpoint/api"));
+mountSafely("/api/deposit", "./endpoint/deposit", () => require("./endpoint/deposit"));
+mountSafely("/admin", "./endpoint/admin", () => require("./endpoint/admin"));
+mountSafely("/api/premium", "./endpoint/premium", () => require("./endpoint/premium"));
+
+// Cek cepat apakah semua modul endpoint terhubung (tanpa login).
+app.get("/api/health", (req, res) => {
+  res.json({
+    success: true,
+    mongo: { 0: "terputus", 1: "terhubung", 2: "menyambung", 3: "memutus" }[mongoose.connection.readyState] || "?",
+    modules: {
+      h2h: !mountErrors["./endpoint/api"],
+      deposit: !mountErrors["./endpoint/deposit"],
+      admin: !mountErrors["./endpoint/admin"],
+      premium: !mountErrors["./endpoint/premium"],
+    },
+    errors: mountErrors,
+  });
+});
 
 app.get("/api/notif", (req, res) => {
   const notifPath = path.join(__dirname, "./notif.json");
