@@ -420,7 +420,7 @@ function generateApiKey() {
   return `XS-PEDIA-${randomPart}`;
 }
 
-// Buat API Key otomatis untuk akun yang belum punya (mis. akun lama). Caller yang menyimpan user.
+// Buat API Key otomatis untuk akun yang belum punya. Caller yang menyimpan user.
 async function ensureApiKey(user) {
   if (!user || user._id === "custom-admin" || user.apiKey) return user?.apiKey || null;
   let apiKey = generateApiKey();
@@ -1308,13 +1308,13 @@ app.get("/profile", requireLogin, (req, res) => {
 });
 
 app.get("/deposit", requireLogin, (req, res) => {
-  res.redirect("/premium");
+  res.sendFile(path.join(__dirname, "public", "deposit.html"));
 });
 
 
 
 app.get("/mutation-deposit", requireLogin, (req, res) => {
-  res.redirect("/mutation-premium");
+  res.sendFile(path.join(__dirname, "public", "mt-deposit.html"));
 });
 
 
