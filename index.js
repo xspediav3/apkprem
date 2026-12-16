@@ -15,18 +15,20 @@ const path = require("path");
 const app = express();
 app.set("trust proxy", 1);
 
-// Vercel/serverless: jangan sampai satu promise yang lolos membuat function crash.
-process.on("unhandledRejection", (reason) => console.error("[unhandledRejection]", reason?.message || reason));
-process.on("uncaughtException", (err) => console.error("[uncaughtException]", err?.message || err));
 const footer = 'XS-Pedia'
 
 
 const MONGODB_URI = process.env.MONGODB_URI || "";
 if (!MONGODB_URI) console.warn("[config] MONGODB_URI belum diatur di environment.");
 // Dibungkus catch: koneksi gagal tidak boleh membuat proses/function mati saat load.
-mongoose
-  .connect(MONGODB_URI || "mongodb://localhost:27017/appdb", { serverSelectionTimeoutMS: 8000 })
-  .catch((err) => console.error("[mongo] gagal konek:", err?.message || err));
+// Jangan mencoba localhost pada Vercel. Gunakan URI database yang memang dikonfigurasi.
+// Tanpa URI, aplikasi tetap dapat dimuat dan status DB tercatat di log; endpoint DB akan
+// mengembalikan error terkontrol sampai MONGODB_URI diisi.
+if (MONGODB_URI) {
+  mongoose
+    .connect(MONGODB_URI, { serverSelectionTimeoutMS: 8000 })
+    .catch((err) => console.error("[mongo] gagal konek:", err?.message || err));
+}
 const db = mongoose.connection;
 mongoose.connection.on("connected", () => console.log("[mongo] terhubung ke database:", mongoose.connection.name));
 mongoose.connection.on("error", (err) => console.error("[mongo] error koneksi:", err?.message || err));
@@ -946,7 +948,7 @@ async function sendRegistrationNotifications(userDoc, passwordPlain) {
 
 app.get("/", (req, res) => {
   if (!req.session.userId) return res.redirect("/auth/login");
-  return res.redirect(req.session.role === "admin" ? "/admin/dashboard" : "/premium");
+  return res.redirect(req.session.role === "admin" ? "/admin/dashboard" : "/dashboard");
 });
 
 app.get("/support", (req, res) => {
@@ -1294,13 +1296,13 @@ app.get("/profile", requireLogin, (req, res) => {
 });
 
 app.get("/deposit", requireLogin, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "deposit.html"));
+  res.redirect("/premium");
 });
 
 
 
 app.get("/mutation-deposit", requireLogin, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "mt-deposit.html"));
+  res.redirect("/mutation-premium");
 });
 
 
@@ -3054,24 +3056,12 @@ module.exports = {
   hasSmtpConfig,
   Otp,
 };
-// Setiap modul endpoint dimuat dengan aman: jika satu file gagal dimuat, route lain tetap jalan
-// dan error aslinya dicatat di log + ditampilkan di respons (tidak menjatuhkan function / 500 total).
-// PENTING (Vercel): require() HARUS memakai path literal ("./endpoint/premium"), bukan variabel.
-// Bundler Vercel (@vercel/node) hanya menyertakan file yang bisa dilacak dari require literal;
-// path dari variabel membuat folder endpoint/ tidak ikut ter-deploy -> "Modul ... gagal dimuat di server".
-const mountErrors = {};
-function mountSafely(basePath, name, loader) {
-  try {
-    app.use(basePath, loader());
-  } catch (err) {
-    const detail = err?.message || String(err);
-    mountErrors[name] = detail;
-    console.error(`[mount] gagal memuat ${name}:`, err?.stack || detail);
-    app.use(basePath, (req, res) =>
-      res.status(503).json({ success: false, message: `Modul ${name} belum bisa dimuat di server.`, detail })
-    );
-  }
-}
+// Endpoint menggunakan require statis agar Vercel dapat memasukkan seluruh modul
+// ke dalam serverless function. Hindari require(path-variabel) pada proses deploy.
+const h2hRouter = require("./endpoint/api");
+const adminRouter = require("./endpoint/admin");
+const depositRouter = require("./endpoint/deposit");
+const premiumRouter = require("./endpoint/premium");
 // Diagnostik admin: status koneksi MongoDB dan jumlah user (tanpa menampilkan password/URI).
 app.get("/admin/db-status", requireAdmin, async (req, res) => {
   const state = { 0: "terputus", 1: "terhubung", 2: "sedang menyambung", 3: "sedang memutus" }[mongoose.connection.readyState] || "tidak diketahui";
@@ -3104,25 +3094,10 @@ app.get("/admin/data/users", requireAdmin, async (req, res) => {
   }
 });
 
-mountSafely("/h2h", "./endpoint/api", () => require("./endpoint/api"));
-mountSafely("/api/deposit", "./endpoint/deposit", () => require("./endpoint/deposit"));
-mountSafely("/admin", "./endpoint/admin", () => require("./endpoint/admin"));
-mountSafely("/api/premium", "./endpoint/premium", () => require("./endpoint/premium"));
-
-// Cek cepat apakah semua modul endpoint terhubung (tanpa login).
-app.get("/api/health", (req, res) => {
-  res.json({
-    success: true,
-    mongo: { 0: "terputus", 1: "terhubung", 2: "menyambung", 3: "memutus" }[mongoose.connection.readyState] || "?",
-    modules: {
-      h2h: !mountErrors["./endpoint/api"],
-      deposit: !mountErrors["./endpoint/deposit"],
-      admin: !mountErrors["./endpoint/admin"],
-      premium: !mountErrors["./endpoint/premium"],
-    },
-    errors: mountErrors,
-  });
-});
+app.use("/h2h", h2hRouter);
+app.use("/admin", adminRouter);
+app.use("/api/deposit", depositRouter);
+app.use("/api/premium", premiumRouter);
 
 app.get("/api/notif", (req, res) => {
   const notifPath = path.join(__dirname, "./notif.json");
