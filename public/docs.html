@@ -93,14 +93,38 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     </div>
   </details>
 
+  <!-- 2a. KATEGORI (stok 1) -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/premium/kategori</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Langkah 1: melihat daftar kategori (mis. Streaming, Editing) beserta jumlah aplikasi dan stok. Pilih salah satu <span class="k">kategori</span> lalu lanjut ke <span class="k">/h2h/premium/stok?kategori=...</span>.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/kategori' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "total": 2,
+  "data": [
+    { "kategori": "Editing", "jumlah_aplikasi": 3, "jumlah_produk": 5, "total_stok": 40, "status": "tersedia" },
+    { "kategori": "Streaming", "jumlah_aplikasi": 2, "jumlah_produk": 4, "total_stok": 12, "status": "tersedia" }
+  ]
+}</pre></details>
+    </div>
+  </details>
+
   <!-- 2. STOK -->
   <details class="ep">
     <summary><span class="m">GET</span><span class="path">/h2h/premium/stok</span><i class="bi bi-chevron-down chev"></i></summary>
     <div class="body">
-      <p class="desc">Melihat daftar produk beserta harga dan stok. Bisa difilter dengan <span class="k">id</span> atau <span class="k">search</span>.</p>
+      <p class="desc">Melihat daftar produk beserta harga dan stok. Bisa difilter dengan <span class="k">kategori</span>, <span class="k">id</span>, atau <span class="k">search</span>. Tanpa parameter, semua produk ditampilkan.</p>
       <h4>Parameter</h4>
       <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
         <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">kategori</span></td><td>query</td><td>Kategori dari <span class="k">/h2h/premium/kategori</span>, contoh <span class="k">streaming</span>. Respon juga berisi ringkasan <span class="k">aplikasi</span></td></tr>
         <tr><td><span class="k">id</span></td><td>query</td><td>ID produk, contoh <span class="k">canva1b</span></td></tr>
         <tr><td><span class="k">search</span></td><td>query</td><td>Cari berdasarkan nama atau ID produk</td></tr></table>
       <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
