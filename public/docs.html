@@ -381,6 +381,19 @@ failed     gagal</pre></details>
     </div>
   </details>
 
+  <!-- API BOT WHATSAPP (isi terenkripsi, dibuka dengan password) -->
+  <details class="ep">
+    <summary><span class="m"><i class="bi bi-lock-fill"></i></span><span class="path">API Bot WhatsApp (List &amp; Cek User)</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body" id="botBody">
+      <form id="botForm">
+        <p class="desc">Masukkan password untuk melihat contoh request dan respon.</p>
+        <input type="password" id="botPass" placeholder="Password" autocomplete="off" required style="padding:8px 10px;border:3px solid #111;border-radius:10px;font:inherit;max-width:100%">
+        <button type="submit" class="ibtn" style="display:inline-block;width:auto;padding:0 14px;font-weight:800">Buka</button>
+        <p class="note" id="botMsg" role="alert"></p>
+      </form>
+    </div>
+  </details>
+
   <section class="panel">
     <h2><i class="bi bi-exclamation-triangle-fill"></i> Kode Error Umum</h2>
     <table><tr><th>HTTP</th><th>Arti</th></tr>
@@ -398,8 +411,9 @@ failed     gagal</pre></details>
 (function(){
   var base = location.origin;
   document.getElementById('baseUrl').textContent = base;
-  document.querySelectorAll('pre[data-tpl]').forEach(function(p){ p.textContent = p.getAttribute('data-tpl').replace(/\{BASE\}/g, base); });
-  document.querySelectorAll('pre.code').forEach(function(p){
+  function siapkan(el){
+  el.querySelectorAll('pre[data-tpl]').forEach(function(p){ p.textContent = p.getAttribute('data-tpl').replace(/\{BASE\}/g, base); });
+  el.querySelectorAll('pre.code').forEach(function(p){
     var raw = p.textContent;
     var b = document.createElement('button'); b.type='button'; b.className='copy'; b.textContent='Salin';
     b.onclick = function(){
@@ -408,6 +422,26 @@ failed     gagal</pre></details>
     };
     p.appendChild(b);
   });
+  }
+  siapkan(document);
+
+  var BOT = { salt:'8+JFn4LMY6H3gPkSet49Ag==', iv:'b6e19wFH/wKx/v8N', data:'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' };
+  function bytes(s){ return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); }); }
+  document.getElementById('botForm').onsubmit = async function(e){
+    e.preventDefault();
+    var msg = document.getElementById('botMsg');
+    msg.textContent = 'Membuka...';
+    try {
+      var mat = await crypto.subtle.importKey('raw', new TextEncoder().encode(document.getElementById('botPass').value), 'PBKDF2', false, ['deriveKey']);
+      var key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:bytes(BOT.salt), iterations:200000, hash:'SHA-256' }, mat, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+      var plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:bytes(BOT.iv) }, key, bytes(BOT.data));
+      var body = document.getElementById('botBody');
+      body.innerHTML = new TextDecoder().decode(plain);
+      siapkan(body);
+    } catch (err) {
+      msg.textContent = 'Password salah.';
+    }
+  };
   var root = document.documentElement, btn = document.getElementById('themeBtn');
   var saved = null; try { saved = localStorage.getItem('theme'); } catch(e){}
   if (saved) root.setAttribute('data-theme', saved);
