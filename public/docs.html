@@ -62,7 +62,7 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     <p>API ini khusus <b>Aplikasi Premium</b>. Semua respons berbentuk JSON dan metode request-nya <span class="k">GET</span>.</p>
     <p>Base URL: <span class="k" id="baseUrl"></span></p>
     <p>Autentikasi: kirim API Key lewat header <span class="k">X-APIKEY</span> atau query <span class="k">?apikey=KEY_ANDA</span>. API Key ada di halaman <a href="/profile">Profil</a>.</p>
-    <p>Pembayaran memakai <b>Saldo QRIS</b>. Isi saldo lewat menu <a href="/deposit">Deposit</a>.</p>
+    <p>Pembayaran order ada dua pilihan: <b>Saldo QRIS</b> (langsung sukses) atau <b>QRIS otomatis</b> (bayar lewat QR, status dicek otomatis). Isi Saldo QRIS lewat menu <a href="/deposit">Deposit</a> atau lewat API deposit di bawah.</p>
     <p class="note">Catatan: akun harus terverifikasi, IP harus ada di whitelist (jika diaktifkan), dan jeda antar request minimal 1 detik (jika terlalu cepat dibalas HTTP 429).</p>
   </section>
 
@@ -158,12 +158,13 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
   <details class="ep">
     <summary><span class="m">GET</span><span class="path">/h2h/premium/order/create</span><i class="bi bi-chevron-down chev"></i></summary>
     <div class="body">
-      <p class="desc">Membuat order dan langsung dibayar dengan Saldo QRIS. Jika berhasil, detail akun dikembalikan di respons dan dikirim ke email akun Anda.</p>
+      <p class="desc">Membuat order. Pilih cara bayar dengan <span class="k">metode</span>: <span class="k">saldo</span> (default, langsung dibayar dari Saldo QRIS, detail akun langsung dikembalikan) atau <span class="k">qris</span> (dibuatkan QR pembayaran otomatis, detail akun tersedia setelah dibayar dan dicek lewat <span class="k">/h2h/premium/order/check</span>).</p>
       <h4>Parameter</h4>
       <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
         <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
         <tr><td><span class="k">id</span> <span class="req">*</span></td><td>query</td><td>ID produk</td></tr>
         <tr><td><span class="k">qty</span></td><td>query</td><td>Jumlah akun, default 1, maksimal 50</td></tr>
+        <tr><td><span class="k">metode</span></td><td>query</td><td><span class="k">saldo</span> (default) atau <span class="k">qris</span> (pembayaran QRIS otomatis)</td></tr>
         <tr><td><span class="k">reff_id</span></td><td>query</td><td>ID referensi buatan Anda (huruf, angka, - dan _, maks 64). Jika dipakai ulang, saldo tidak dipotong dua kali.</td></tr></table>
       <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
 <pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/create?id=canva1b&qty=1&reff_id=INV-001' \
@@ -202,7 +203,36 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
       <details class="sub"><summary>Respon gagal: stok kurang <span class="tag t4">409</span></summary>
 <pre class="code">{ "success": false, "message": "Stok tidak cukup. Tersisa 3.", "stok": 3 }</pre></details>
       <details class="sub"><summary>Respon gagal: saldo kurang <span class="tag t4">400</span></summary>
-<pre class="code">{ "success": false, "message": "Saldo QRIS tidak mencukupi. Gunakan pembayaran QRIS." }</pre></details>
+<pre class="code">{
+  "success": false,
+  "code": "SALDO_KURANG",
+  "message": "Saldo QRIS tidak mencukupi. Kirim ulang dengan metode=qris untuk bayar otomatis via QRIS.",
+  "total_harga": 500,
+  "saldo_qris": 200,
+  "kurang": 300
+}</pre></details>
+      <details class="sub"><summary>Respon sukses metode=qris <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "message": "Order dibuat. Bayar QRIS di bawah, lalu cek status dengan /h2h/premium/order/check.",
+  "data": {
+    "order_id": "PRM-MK2X7Q0ZD4",
+    "reff_id": "INV-002",
+    "id": "canva1b",
+    "produk": "Canva Pro 1 Bulan",
+    "qty": 1,
+    "harga_satuan": 500,
+    "total": 540,
+    "status": "pending",
+    "metode": "qris",
+    "accounts": [],
+    "qris_string": "00020101021226...",
+    "qr_image": "data:image/png;base64,...",
+    "expires_at": "2026-12-16T01:15:00.000Z",
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": null
+  }
+}</pre></details>
       <details class="sub"><summary>Respon: reff_id sudah dipakai <span class="tag t200">200</span></summary>
 <pre class="code">{
   "success": true,
@@ -210,6 +240,17 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
   "message": "reff_id sudah pernah dipakai. Menampilkan order sebelumnya, saldo tidak dipotong lagi.",
   "data": { "order_id": "PRM-MJ3K9ZAB1C", "status": "success", "...": "..." }
 }</pre></details>
+    </div>
+  </details>
+
+  <!-- 3b. ORDER CREATE (metode=qris) -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/premium/order/create?metode=qris</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Contoh alur pembayaran QRIS otomatis: panggil endpoint ini dengan <span class="k">metode=qris</span>, tampilkan <span class="k">qr_image</span> atau <span class="k">qris_string</span> ke pembeli, lalu cek status secara berkala ke <span class="k">/h2h/premium/order/check</span>. Stok dikunci selama order pending (sekitar 15 menit).</p>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/create?id=canva1b&qty=1&metode=qris&reff_id=INV-002' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
     </div>
   </details>
 
@@ -246,6 +287,97 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
 }</pre></details>
       <details class="sub"><summary>Respon gagal <span class="tag t4">404</span></summary>
 <pre class="code">{ "success": false, "message": "Order premium tidak ditemukan di akun Anda." }</pre></details>
+    </div>
+  </details>
+
+  <section class="panel" id="deposit-api">
+    <h2><i class="bi bi-qr-code"></i> Deposit Saldo QRIS via API</h2>
+    <p>Untuk mengisi Saldo QRIS akun Anda dari aplikasi atau payment gateway sendiri. Saldo bertambah otomatis setelah pembayaran QRIS berhasil. Nominal minimal Rp200, maksimal Rp5.000.000. Semua endpoint memakai header <span class="k">X-APIKEY</span> yang sama.</p>
+  </section>
+
+  <!-- D1. DEPOSIT CREATE -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/deposit/create</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Membuat invoice QRIS. Tampilkan <span class="k">qr_image</span> atau <span class="k">qris_string</span> ke pembayar. Metode <span class="k">POST</span> juga didukung dengan parameter yang sama di body.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">nominal</span> <span class="req">*</span></td><td>query / body</td><td>Nominal saldo yang diinginkan, Rp200 sampai Rp5.000.000</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/deposit/create?nominal=50000' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "message": "Invoice QRIS dibuat. Saldo QRIS akan bertambah otomatis setelah pembayaran berhasil.",
+  "data": {
+    "trx_id": "DP-abc123",
+    "nominal": 50000,
+    "biaya_admin": 750,
+    "total_bayar": 50750,
+    "status": "pending",
+    "qris_string": "00020101021226...",
+    "qr_image": "https://.../api/deposit/qr/DP-abc123.png",
+    "expires_at": "2026-12-16T01:10:00.000Z"
+  }
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: nominal tidak valid <span class="tag t4">400</span></summary>
+<pre class="code">{ "success": false, "message": "Nominal harus antara Rp200 sampai Rp5.000.000." }</pre></details>
+    </div>
+  </details>
+
+  <!-- D2. DEPOSIT STATUS -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/deposit/status</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Mengecek status deposit. Jika sudah dibayar, saldo QRIS langsung ditambahkan (hanya sekali).</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span> <span class="req">*</span></td><td>query</td><td>trx_id dari respons create, contoh <span class="k">DP-abc123</span></td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/deposit/status?id=DP-abc123' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "data": {
+    "trx_id": "DP-abc123",
+    "nominal": 50000,
+    "biaya_admin": 750,
+    "total_bayar": 50750,
+    "status": "success",
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": "2026-12-16T01:04:12.000Z",
+    "expires_at": "2026-12-16T01:10:00.000Z"
+  }
+}</pre></details>
+      <details class="sub"><summary>Status yang mungkin</summary>
+<pre class="code">pending    menunggu pembayaran
+success    sudah dibayar, saldo sudah bertambah
+expired    waktu pembayaran habis
+cancelled  dibatalkan
+failed     gagal</pre></details>
+    </div>
+  </details>
+
+  <!-- D3. DEPOSIT CANCEL -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/deposit/cancel</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Membatalkan deposit yang masih <span class="k">pending</span>. Metode <span class="k">POST</span> juga didukung.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span> <span class="req">*</span></td><td>query / body</td><td>trx_id deposit</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/deposit/cancel?id=DP-abc123' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{ "success": true, "message": "Deposit berhasil dibatalkan.", "data": { "id": "DP-abc123", "trx_id": "DP-abc123", "status": "cancelled" } }</pre></details>
+      <details class="sub"><summary>Respon gagal: sudah dibayar <span class="tag t4">409</span></summary>
+<pre class="code">{ "success": false, "message": "Deposit ternyata sudah dibayar, tidak bisa dibatalkan." }</pre></details>
     </div>
   </details>
 
