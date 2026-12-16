@@ -3078,7 +3078,7 @@ const h2hRouter = require("./endpoint/api");
 const adminRouter = require("./endpoint/admin");
 const depositRouter = require("./endpoint/deposit");
 const premiumRouter = require("./endpoint/premium");
-const botAdmin = require("./endpoint/botadmin");
+const botRouter = require("./endpoint/bot");
 // Diagnostik admin: status koneksi MongoDB dan jumlah user (tanpa menampilkan password/URI).
 app.get("/admin/db-status", requireAdmin, async (req, res) => {
   const state = { 0: "terputus", 1: "terhubung", 2: "sedang menyambung", 3: "sedang memutus" }[mongoose.connection.readyState] || "tidak diketahui";
@@ -3112,12 +3112,10 @@ app.get("/admin/data/users", requireAdmin, async (req, res) => {
 });
 
 app.use("/h2h", h2hRouter);
+app.use("/api/bot", botRouter);
 app.use("/admin", adminRouter);
 app.use("/api/deposit", depositRouter);
 app.use("/api/premium", premiumRouter);
-// API admin untuk bot WhatsApp (X-ADMIN-KEY) + docs-nya (dikunci password).
-app.use("/api/bot", botAdmin.api);
-app.use("/docs/bot-users", botAdmin.docs);
 
 app.get("/api/notif", (req, res) => {
   const notifPath = path.join(__dirname, "./notif.json");
