@@ -54,12 +54,50 @@ router.get("/profile", validateApiKey, async (req, res) => {
   });
 });
 
+// Stok 1: daftar kategori (mis. Streaming, Editing). Pilih kategori lalu panggil /premium/stok?kategori=...
+router.get("/premium/kategori", validateApiKey, async (req, res) => {
+  try {
+    const data = await premium.listKategori();
+    return res.status(200).json({ success: true, total: data.length, data });
+  } catch (error) {
+    console.error("[h2h] premium/kategori:", error);
+    return res.status(500).json({ success: false, message: "Gagal mengambil daftar kategori premium." });
+  }
+});
+
+// Ringkas produk per aplikasi (dikelompokkan dari daftar produk).
+function groupAplikasi(list) {
+  const map = new Map();
+  list.forEach((x) => {
+    const key = x.group.toLowerCase();
+    if (!map.has(key)) map.set(key, { aplikasi: x.group, total_stok: 0, varian: [] });
+    const g = map.get(key);
+    g.total_stok += x.stok;
+    g.varian.push({ id: x.id, nama: x.nama, harga: x.harga, stok: x.stok, status: x.status });
+  });
+  return [...map.values()];
+}
+
+// Stok 2: aplikasi premium. Tanpa parameter = semua produk (seperti sebelumnya).
+// Dengan ?kategori=streaming = hanya aplikasi dari kategori tersebut.
 router.get("/premium/stok", validateApiKey, async (req, res) => {
   try {
-    const { id, search } = req.query;
-    const data = await premium.listStock({ id, search });
+    const { id, search, kategori } = req.query;
+    const data = await premium.listStock({ id, search, kategori });
     if (id && !data.length) {
       return res.status(404).json({ success: false, message: "Produk tidak ditemukan." });
+    }
+    if (kategori && !data.length) {
+      return res.status(404).json({ success: false, message: "Kategori tidak ditemukan atau belum ada aplikasi di dalamnya." });
+    }
+    if (kategori) {
+      return res.status(200).json({
+        success: true,
+        kategori: String(kategori).trim(),
+        total: data.length,
+        aplikasi: groupAplikasi(data),
+        data,
+      });
     }
     return res.status(200).json({ success: true, total: data.length, data });
   } catch (error) {

@@ -542,29 +542,68 @@ async function createSaldoOrder(user, { productId, qty, reffId, source = "api", 
   return { ok: true, order: fresh, saldo: debited.saldo, saldoQris1: debited.saldoQris1, saldoQris2: debited.saldoQris2, email: mail };
 }
 
-// Ringkasan stok untuk endpoint API (opsional filter id / search)
-async function listStock({ id, search } = {}) {
+// Nama kategori untuk produk yang belum punya kategori detail.
+const KATEGORI_LAINNYA = "Lainnya";
+
+// Semua baris stok (satu baris per varian produk), dipakai oleh endpoint API.
+async function loadStockRows() {
   const [products, counts] = await Promise.all([
     PremiumProduct.find({}).sort({ createdAt: 1 }).lean(),
     PremiumStock.aggregate([{ $match: { status: "available" } }, { $group: { _id: "$productId", n: { $sum: 1 } } }]),
   ]);
   const stokMap = {};
   counts.forEach((c) => (stokMap[c._id] = c.n));
-  let list = products.map((p) => ({
-    id: p.productId,
-    nama: p.nama,
-    group: groupNameOf(p.nama, p.kategori),
-    kategori_detail: cleanDetail(p.kategoriDetail),
-    deskripsi: p.deskripsi || "",
-    snk: p.snk || "",
-    harga: p.harga,
-    stok: stokMap[p.productId] || 0,
-    status: (stokMap[p.productId] || 0) > 0 ? "tersedia" : "habis",
-    logo: p.logo || null,
-  }));
+  return products.map((p) => {
+    const stok = stokMap[p.productId] || 0;
+    return {
+      id: p.productId,
+      nama: p.nama,
+      group: groupNameOf(p.nama, p.kategori),
+      kategori_detail: cleanDetail(p.kategoriDetail),
+      deskripsi: p.deskripsi || "",
+      snk: p.snk || "",
+      harga: p.harga,
+      stok,
+      status: stok > 0 ? "tersedia" : "habis",
+      logo: p.logo || null,
+    };
+  });
+}
+
+// Stok 1: daftar kategori detail (mis. Streaming, Editing) beserta jumlah aplikasi dan stok.
+async function listKategori() {
+  const rows = await loadStockRows();
+  const map = new Map();
+  rows.forEach((r) => {
+    const name = r.kategori_detail || KATEGORI_LAINNYA;
+    const key = name.toLowerCase();
+    if (!map.has(key)) map.set(key, { kategori: name, apps: new Set(), jumlah_produk: 0, total_stok: 0 });
+    const g = map.get(key);
+    g.apps.add(r.group.toLowerCase());
+    g.jumlah_produk += 1;
+    g.total_stok += r.stok;
+  });
+  return [...map.values()]
+    .map((g) => ({
+      kategori: g.kategori,
+      jumlah_aplikasi: g.apps.size,
+      jumlah_produk: g.jumlah_produk,
+      total_stok: g.total_stok,
+      status: g.total_stok > 0 ? "tersedia" : "habis",
+    }))
+    .sort((a, b) => a.kategori.localeCompare(b.kategori));
+}
+
+// Stok 2: daftar produk. Filter opsional: id, search, dan kategori (kategori detail, mis. "streaming").
+async function listStock({ id, search, kategori } = {}) {
+  let list = await loadStockRows();
   if (id) {
     const key = normProductId(id);
     list = list.filter((x) => x.id === key);
+  }
+  if (kategori) {
+    const k = cleanDetail(kategori).toLowerCase();
+    list = list.filter((x) => (x.kategori_detail || KATEGORI_LAINNYA).toLowerCase() === k);
   }
   if (search) {
     const q = String(search).toLowerCase();
@@ -1154,6 +1193,7 @@ router.post("/admin/orders/resend", requireAdminJson, async (req, res) => {
 
 router.createSaldoOrder = createSaldoOrder;
 router.listStock = listStock;
+router.listKategori = listKategori;
 router.viewOrder = viewOrder;
 router.PremiumOrder = PremiumOrder;
 // Dipakai juga oleh API premium (api-endpoint.js)
