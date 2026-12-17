@@ -228,7 +228,8 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     "metode": "qris",
     "accounts": [],
     "qris_string": "00020101021226...",
-    "qr_image": "data:image/png;base64,...",
+    "qr_image": "https://domain-anda/api/premium/qr/PRM-MK2X7Q0ZD4.png",
+    "qr_image_polos": "data:image/png;base64,...",
     "expires_at": "2026-12-16T01:15:00.000Z",
     "created_at": "2026-12-16T01:00:00.000Z",
     "paid_at": null
@@ -249,6 +250,7 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     <summary><span class="m">GET</span><span class="path">/h2h/premium/order/create?metode=qris</span><i class="bi bi-chevron-down chev"></i></summary>
     <div class="body">
       <p class="desc">Contoh alur pembayaran QRIS otomatis: panggil endpoint ini dengan <span class="k">metode=qris</span>, tampilkan <span class="k">qr_image</span> atau <span class="k">qris_string</span> ke pembeli, lalu cek status secara berkala ke <span class="k">/h2h/premium/order/check</span>. Stok dikunci selama order pending. Atur batas waktunya dengan <span class="k">expire</span> (menit, 5 sampai 60), atau batalkan kapan saja lewat <span class="k">/h2h/premium/order/cancel</span>.</p>
+<p class="desc"><b>Gambar QRIS:</b> <span class="k">qr_image</span> adalah URL gambar PNG QRIS lengkap dengan background (sama seperti hasil download di web), langsung bisa dipakai di <span class="k">&lt;img&gt;</span> atau dikirim ke pembeli. <span class="k">qr_image_polos</span> adalah QR tanpa background. Gambar hanya tersedia selama status <span class="k">pending</span>.</p>
       <h4>Parameter</h4>
       <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
         <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
@@ -279,7 +281,8 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     "paid_at": null,
     "expire_menit": 5,
     "qris_string": "00020101021226...",
-    "qr_image": "data:image/png;base64,...",
+    "qr_image": "https://domain-anda/api/premium/qr/PRM-MK2X7Q0ZD4.png",
+    "qr_image_polos": "data:image/png;base64,...",
     "expires_at": "2026-12-16T01:05:00.000Z"
   }
 }</pre></details>
@@ -347,7 +350,8 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     "paid_at": null,
     "expire_menit": 5,
     "qris_string": "00020101021226...",
-    "qr_image": "data:image/png;base64,...",
+    "qr_image": "https://domain-anda/api/premium/qr/PRM-MK2X7Q0ZD4.png",
+    "qr_image_polos": "data:image/png;base64,...",
     "expires_at": "2026-12-16T01:05:00.000Z"
   }
 }</pre></details>
@@ -427,6 +431,7 @@ failed     pembayaran gagal</pre></details>
     <summary><span class="m">GET</span><span class="path">/h2h/deposit/create</span><i class="bi bi-chevron-down chev"></i></summary>
     <div class="body">
       <p class="desc">Membuat invoice QRIS. Tampilkan <span class="k">qr_image</span> atau <span class="k">qris_string</span> ke pembayar. Metode <span class="k">POST</span> juga didukung dengan parameter yang sama di body.</p>
+      <p class="desc"><b>Gambar QRIS:</b> <span class="k">qr_image</span> adalah URL gambar PNG QRIS lengkap dengan background (sama seperti hasil download di web), langsung bisa dipakai di <span class="k">&lt;img&gt;</span> atau dikirim ke pembeli. <span class="k">qr_image_polos</span> adalah QR tanpa background. Gambar hanya tersedia selama status <span class="k">pending</span>.</p>
       <h4>Parameter</h4>
       <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
         <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
@@ -445,7 +450,8 @@ failed     pembayaran gagal</pre></details>
     "total_bayar": 50750,
     "status": "pending",
     "qris_string": "00020101021226...",
-    "qr_image": "https://.../api/deposit/qr/DP-abc123.png",
+    "qr_image": "https://domain-anda/api/deposit/qr-bg/DP-abc123.png",
+    "qr_image_polos": "https://domain-anda/api/deposit/qr/DP-abc123.png",
     "expires_at": "2026-12-16T01:10:00.000Z"
   }
 }</pre></details>
