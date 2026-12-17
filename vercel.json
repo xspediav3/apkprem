@@ -5,11 +5,27 @@
       "src": "index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["endpoint/**", "public/**", "private/**", "media/**", "notif.json"]
+        "includeFiles": [
+          "endpoint/**",
+          "public/**",
+          "private/**",
+          "media/**",
+          "notif.json"
+        ],
+        "maxDuration": 30
       }
     }
   ],
   "routes": [
-    { "src": "/(.*)", "dest": "/index.js" }
+    {
+      "src": "/(.*)",
+      "dest": "/index.js"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/maintenance",
+      "schedule": "0 20 * * *"
+    }
   ]
 }

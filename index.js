@@ -20,18 +20,63 @@ const footer = 'XS-Pedia'
 
 const MONGODB_URI = process.env.MONGODB_URI || "";
 if (!MONGODB_URI) console.warn("[config] MONGODB_URI belum diatur di environment.");
-// Dibungkus catch: koneksi gagal tidak boleh membuat proses/function mati saat load.
-// Jangan mencoba localhost pada Vercel. Gunakan URI database yang memang dikonfigurasi.
-// Tanpa URI, aplikasi tetap dapat dimuat dan status DB tercatat di log; endpoint DB akan
-// mengembalikan error terkontrol sampai MONGODB_URI diisi.
-if (MONGODB_URI) {
-  mongoose
-    .connect(MONGODB_URI, { serverSelectionTimeoutMS: 8000 })
-    .catch((err) => console.error("[mongo] gagal konek:", err?.message || err));
+
+// ===== Koneksi MongoDB (aman untuk serverless/Vercel) =====
+// Masalah lama: mongoose.connect() dipanggil sekali tanpa cache & tanpa ditunggu. Saat function
+// Vercel baru bangun (cold start) request sudah jalan duluan dan query "menggantung" 10 detik lalu
+// gagal => "kadang bisa kadang kaga". Sekarang koneksi disimpan di global (dipakai ulang antar
+// invocation), ditunggu sebelum route jalan, dan dicoba ulang kalau gagal.
+mongoose.set("bufferCommands", true);
+mongoose.set("bufferTimeoutMS", 12000);
+const MONGO_OPTIONS = {
+  serverSelectionTimeoutMS: 4000, // 2 percobaan x 4 dtk tetap di bawah batas waktu function Vercel
+  connectTimeoutMS: 4000,
+  socketTimeoutMS: 45000,
+  maxPoolSize: 10,
+  minPoolSize: 0,
+  maxIdleTimeMS: 60000,
+  family: 4, // paksa IPv4: resolve IPv6 yang lambat/gagal sering bikin timeout acak di Atlas
+  retryWrites: true,
+};
+const dbCache = global.__xspediaMongo || (global.__xspediaMongo = { promise: null });
+
+function connectDB() {
+  if (!MONGODB_URI) return Promise.reject(new Error("MONGODB_URI belum diatur"));
+  if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose);
+  if (!dbCache.promise) {
+    dbCache.promise = mongoose
+      .connect(MONGODB_URI, MONGO_OPTIONS)
+      .then((m) => m)
+      .catch((err) => {
+        dbCache.promise = null; // gagal -> request berikutnya coba konek lagi, bukan terjebak promise rusak
+        throw err;
+      });
+  }
+  return dbCache.promise;
 }
+
+async function connectDBWithRetry(tries = 2) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await connectDB();
+    } catch (err) {
+      lastErr = err;
+      console.error(`[mongo] gagal konek (percobaan ${i + 1}/${tries}):`, err?.message || err);
+      try { await mongoose.disconnect(); } catch (e) {}
+      dbCache.promise = null;
+    }
+  }
+  throw lastErr;
+}
+
 const db = mongoose.connection;
 mongoose.connection.on("connected", () => console.log("[mongo] terhubung ke database:", mongoose.connection.name));
 mongoose.connection.on("error", (err) => console.error("[mongo] error koneksi:", err?.message || err));
+mongoose.connection.on("disconnected", () => { dbCache.promise = null; sessionMiddleware = null; });
+
+// Mulai konek sedini mungkin (tidak menahan load module); error ditangani middleware di bawah.
+if (MONGODB_URI) connectDB().catch((err) => console.error("[mongo] koneksi awal gagal:", err?.message || err));
 
 const userSchema = new mongoose.Schema({
   fullname: String,
@@ -166,25 +211,59 @@ const Otp =
   mongoose.models.Otp ||
   mongoose.model("Otp", new mongoose.Schema({}, { strict: false, collection: "otps" }));
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/media", express.static(path.join(__dirname, "media")));
+
+// Health check ringan (tanpa DB) untuk memantau function hidup/tidak.
+app.get("/healthz", (req, res) => res.json({ ok: true, mongo: mongoose.connection.readyState }));
+
+// Pastikan MongoDB benar-benar siap SEBELUM session & route dijalankan.
+app.use(async (req, res, next) => {
+  if (!MONGODB_URI) return next();
+  if (mongoose.connection.readyState === 1) return next();
+  try {
+    await connectDBWithRetry(2);
+    return next();
+  } catch (err) {
+    const wantsJson = req.path.startsWith("/api") || req.path.startsWith("/h2h") || req.xhr ||
+      req.method !== "GET" || req.accepts(["html", "json"]) === "json";
+    res.set("Retry-After", "3");
+    if (wantsJson) {
+      return res.status(503).json({ success: false, message: "Database sedang sibuk, coba lagi beberapa detik." });
+    }
+    return res.status(503).send("Database sedang sibuk, silakan muat ulang halaman beberapa detik lagi.");
+  }
+});
+
 const SESSION_SECRET = process.env.SESSION_SECRET || "xspedia-fallback-secret-ganti-di-env";
 if (!process.env.SESSION_SECRET) console.warn("[config] SESSION_SECRET belum diatur, memakai nilai cadangan.");
-app.use(
-  session({
+
+// Session store memakai client MongoDB milik mongoose (bukan koneksi kedua) dan dibuat lazy
+// setelah DB siap, jadi tidak ada koneksi ganda / store yang gagal di cold start.
+let sessionMiddleware = null;
+function getSessionMiddleware() {
+  if (sessionMiddleware) return sessionMiddleware;
+  sessionMiddleware = session({
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: MONGODB_URI
-      ? MongoStore.create({ mongoUrl: MONGODB_URI, ttl: 160 * 60 })
+      ? MongoStore.create({
+          client: mongoose.connection.getClient(),
+          dbName: mongoose.connection.name || undefined,
+          ttl: 160 * 60,
+          touchAfter: 5 * 60, // kurangi tulis ulang session tiap request
+        })
       : undefined,
     cookie: {
       maxAge: 1000 * 60 * 120,
     },
-  })
-);
+  });
+  return sessionMiddleware;
+}
+app.use((req, res, next) => getSessionMiddleware()(req, res, next));
 
 function getClientIp(req) {
   const raw = req.ip || (req.socket && req.socket.remoteAddress) || "-";
@@ -476,6 +555,7 @@ async function finishLogin(req, user) {
   req.session.userId = user._id;
   req.session.role = user.role;
   req.session.authVersion = user.authVersion || 0;
+  req.session.popupSeen = false; // popup informasi muncul lagi tiap login
   const now = new Date();
   const ip = getClientIp(req);
   user.lastLogin = now;
@@ -494,13 +574,17 @@ async function finishLogin(req, user) {
   await user.save();
 
   // Notifikasi login ke owner Telegram (tidak menahan proses login)
-  sendTelegramOwnerLoginAlert({
-    fullname: user.fullname,
-    username: user.username,
-    email: user.email,
-    ip,
-    waktu: formatWibTime(now),
-  }).catch((e) => console.error("Gagal kirim notif login Telegram:", e?.message || e));
+  // Di serverless proses di belakang response bisa dibekukan, jadi ditunggu maksimal 3 detik.
+  await Promise.race([
+    sendTelegramOwnerLoginAlert({
+      fullname: user.fullname,
+      username: user.username,
+      email: user.email,
+      ip,
+      waktu: formatWibTime(now),
+    }).catch((e) => console.error("Gagal kirim notif login Telegram:", e?.message || e)),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
 }
 
 // Kirim kode aktivasi ke Gmail user (cooldown 60 detik)
@@ -667,6 +751,14 @@ Saldo dikirim ke user: ${rupiah(s.totalBalance)}
 Transaksi sukses: ${s.count}`,
   });
   return { sent: true, summary: s };
+}
+
+// Di Vercel, pekerjaan "fire-and-forget" dibekukan begitu response terkirim (query setengah jalan,
+// koneksi menggantung). Maka di Vercel maintenance dijalankan lewat Vercel Cron (/api/cron/maintenance),
+// sedangkan di VPS/lokal tetap dipicu lazy.
+function kickMaintenance() {
+  if (process.env.VERCEL) return;
+  runMaintenanceIfDue().catch((e) => console.error("Maintenance error:", e?.message || e));
 }
 
 // Dipanggil lazy (saat login / buka halaman admin / timer per jam). Dibatasi tiap 6 jam & tiap 7 hari.
@@ -1139,11 +1231,12 @@ app.get("/auth/login", (req, res) => {
 });
 
 app.post("/auth/login", async (req, res) => {
-  runMaintenanceIfDue().catch((e) => console.error("Maintenance error:", e?.message || e));
+  kickMaintenance();
   try {
     if (req.body.usernameOrEmail === "Xspedia" && req.body.password === "Xspedia") {
         req.session.userId = "custom-admin";
         req.session.role = "admin";
+        req.session.popupSeen = false;
         return res.status(200).json({
             success: true,
             message: "Login admin berhasil",
@@ -3079,6 +3172,7 @@ const adminRouter = require("./endpoint/admin");
 const depositRouter = require("./endpoint/deposit");
 const premiumRouter = require("./endpoint/premium");
 const botRouter = require("./endpoint/bot");
+const { router: informasiRouter, adminRouter: informasiAdminRouter, notifHandler: informasiNotifHandler } = require("./endpoint/informasi");
 // Diagnostik admin: status koneksi MongoDB dan jumlah user (tanpa menampilkan password/URI).
 app.get("/admin/db-status", requireAdmin, async (req, res) => {
   const state = { 0: "terputus", 1: "terhubung", 2: "sedang menyambung", 3: "sedang memutus" }[mongoose.connection.readyState] || "tidak diketahui";
@@ -3111,39 +3205,30 @@ app.get("/admin/data/users", requireAdmin, async (req, res) => {
   }
 });
 
+app.use("/api/informasi", informasiRouter);
+app.use("/admin/informasi", informasiAdminRouter);
+app.get("/api/notif", informasiNotifHandler);
 app.use("/h2h", h2hRouter);
 app.use("/api/bot", botRouter);
 app.use("/admin", adminRouter);
 app.use("/api/deposit", depositRouter);
 app.use("/api/premium", premiumRouter);
 
-app.get("/api/notif", (req, res) => {
-  const notifPath = path.join(__dirname, "./notif.json");
+// /api/notif sekarang dilayani endpoint/informasi.js (data dari MongoDB, bisa diatur di /admin/informasi).
 
-  fs.readFile(notifPath, "utf8", (err, data) => {
-    if (err) {
-      return res.status(500).json({
-        success: false,
-        message: "Gagal membaca file notifikasi.",
-        error: err.message,
-      });
-    }
-
-    try {
-      const notifikasi = JSON.parse(data);
-      res.status(200).json({
-        success: true,
-        total: notifikasi.length,
-        data: notifikasi,
-      });
-    } catch (parseErr) {
-      res.status(500).json({
-        success: false,
-        message: "Format JSON tidak valid.",
-        error: parseErr.message,
-      });
-    }
-  });
+// Vercel Cron: maintenance (nonaktif otomatis & laporan mingguan). Diamankan CRON_SECRET.
+app.get("/api/cron/maintenance", async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.get("authorization") !== `Bearer ${secret}`) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+  try {
+    await runMaintenanceIfDue();
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("[cron] maintenance gagal:", err?.message || err);
+    return res.status(500).json({ success: false, message: err?.message || "error" });
+  }
 });
 
 app.get("/data/users", requireAdmin, async (req, res) => {
@@ -3194,7 +3279,7 @@ app.post("/admin/unblock-user", requireAdmin, async (req, res) => {
 
 app.get("/admin/data/users", requireAdmin, async (req, res) => {
   try {
-    runMaintenanceIfDue().catch((e) => console.error("Maintenance error:", e?.message || e));
+    kickMaintenance();
     const users = await User.find(
       {},
       "-password -__v -passwordOtp -passwordOtpExpired -otpCode -otpCodeExpired -loginLogs"
