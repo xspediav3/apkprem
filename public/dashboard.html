@@ -2939,6 +2939,8 @@
             }
         }
 
+        function escNotif(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
         function getNotificationIcon(type) {
             switch (type) {
                 case 'info':
@@ -2958,8 +2960,8 @@
             fetch('/api/notif')
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success && data.data && data.data.success && data.data.data) {
-                        notificationsData = data.data.data;
+                    if (data.success && Array.isArray(data.data)) {
+                        notificationsData = data.data;
                         renderNotifications();
                         updateNotificationBadge();
                     } else {
@@ -2988,8 +2990,8 @@
                             ${getNotificationIcon(notification.tipe)}
                         </div>
                         <div class="vp-notification-content">
-                            <div class="vp-notification-title">${notification.judul}</div>
-                            <div class="vp-notification-message">${notification.pesan}</div>
+                            <div class="vp-notification-title">${escNotif(notification.judul)}</div>
+                            <div class="vp-notification-message">${escNotif(notification.pesan)}</div>
                             <div class="vp-notification-time">${timeAgo}</div>
                         </div>
                     </div>
@@ -3220,6 +3222,77 @@
             fetchDashboardData();
             fetchNotifications();
         });
+    </script>
+
+    <!-- ===== Pop-up Informasi (muncul tiap login, diatur di /admin/informasi) ===== -->
+    <style>
+        .xs-info-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(2px); }
+        .xs-info-overlay.show { display: flex; animation: xsInfoFade .2s ease; }
+        @keyframes xsInfoFade { from { opacity: 0; } to { opacity: 1; } }
+        .xs-info-card { width: 100%; max-width: 440px; max-height: 88vh; overflow: hidden; display: flex; flex-direction: column; background: var(--vp-card-bg, #fff); color: var(--vp-dark, #212529); border: 1px solid var(--vp-border-color, #ddd); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: xsInfoPop .25s ease; }
+        @keyframes xsInfoPop { from { transform: translateY(14px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+        .xs-info-img { width: 100%; max-height: 260px; object-fit: cover; display: block; background: #0001; }
+        .xs-info-body { padding: 18px 20px 6px; overflow-y: auto; }
+        .xs-info-title { font-family: var(--vp-font-heading, inherit); font-weight: 700; font-size: 1.15rem; margin: 0 0 8px; word-break: break-word; }
+        .xs-info-text { font-size: .93rem; line-height: 1.55; color: var(--vp-text-muted, #666); white-space: pre-line; word-break: break-word; margin: 0; }
+        .xs-info-foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px 18px; flex-wrap: wrap; }
+        .xs-info-btn { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; font-size: .9rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .xs-info-btn.primary { background: var(--vp-primary, #22c55e); color: #fff; }
+        .xs-info-btn.ghost { background: transparent; color: var(--vp-text-muted, #666); border: 1px solid var(--vp-border-color, #ddd); }
+        .xs-info-dots { margin-left: auto; font-size: .78rem; color: var(--vp-text-muted, #666); font-weight: 700; }
+    </style>
+    <div class="xs-info-overlay" id="xsInfoOverlay" role="dialog" aria-modal="true" aria-labelledby="xsInfoTitle">
+        <div class="xs-info-card">
+            <img class="xs-info-img" id="xsInfoImg" alt="" style="display:none">
+            <div class="xs-info-body">
+                <h3 class="xs-info-title" id="xsInfoTitle"></h3>
+                <p class="xs-info-text" id="xsInfoText"></p>
+            </div>
+            <div class="xs-info-foot">
+                <a class="xs-info-btn primary" id="xsInfoLink" href="#" style="display:none"></a>
+                <button type="button" class="xs-info-btn ghost" id="xsInfoNext">Tutup</button>
+                <span class="xs-info-dots" id="xsInfoDots"></span>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var items = [], idx = 0, done = false;
+            var $ = function (id) { return document.getElementById(id); };
+            function safeLink(u) { return typeof u === 'string' && (/^\/(?!\/)/.test(u) || /^https?:\/\//i.test(u)); }
+            function markSeen() {
+                if (done) return; done = true;
+                try { fetch('/api/informasi/popup/seen', { method: 'POST', credentials: 'same-origin', keepalive: true }); } catch (e) {}
+            }
+            function close() { $('xsInfoOverlay').classList.remove('show'); document.body.style.overflow = ''; markSeen(); }
+            function render() {
+                var it = items[idx]; if (!it) return close();
+                $('xsInfoTitle').textContent = it.judul || '';
+                $('xsInfoText').textContent = it.isi || '';
+                $('xsInfoText').style.display = it.isi ? '' : 'none';
+                var img = $('xsInfoImg');
+                if (it.gambar) { img.src = it.gambar; img.style.display = 'block'; img.onerror = function () { img.style.display = 'none'; }; } else { img.style.display = 'none'; }
+                var a = $('xsInfoLink');
+                if (it.tombolLabel && safeLink(it.tombolUrl)) { a.textContent = it.tombolLabel; a.href = it.tombolUrl; a.style.display = ''; a.onclick = markSeen; } else { a.style.display = 'none'; }
+                var last = idx >= items.length - 1;
+                $('xsInfoNext').textContent = last ? 'Tutup' : 'Berikutnya';
+                $('xsInfoDots').textContent = items.length > 1 ? (idx + 1) + ' / ' + items.length : '';
+            }
+            $('xsInfoNext').addEventListener('click', function () { if (idx >= items.length - 1) close(); else { idx++; render(); } });
+            $('xsInfoOverlay').addEventListener('click', function (e) { if (e.target === this) close(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('xsInfoOverlay').classList.contains('show')) close(); });
+            function load(retry) {
+                fetch('/api/informasi/popup', { credentials: 'same-origin', cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (!d || !d.success || !d.show || !d.items || !d.items.length) return;
+                        items = d.items; idx = 0; render();
+                        $('xsInfoOverlay').classList.add('show'); document.body.style.overflow = 'hidden';
+                    })
+                    .catch(function () { if (!retry) setTimeout(function () { load(true); }, 1500); });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { load(false); }); else load(false);
+        })();
     </script>
 </body>
 </html>

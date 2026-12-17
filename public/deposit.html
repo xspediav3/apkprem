@@ -2867,6 +2867,8 @@ if (data && data.qr_image) {
             return `${Math.floor(diffInSeconds / 86400)} hari yang lalu`;
         }
 
+        function escNotif(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
         function getNotificationIcon(type) {
             const icons = { info: 'bi-info-circle-fill', promo: 'bi-gift-fill', maintenance: 'bi-tools', success: 'bi-check-circle-fill' };
             return `<i class="bi ${icons[type] || 'bi-bell-fill'}"></i>`;
@@ -2876,8 +2878,8 @@ if (data && data.qr_image) {
             try {
                 const response = await fetch('/api/notif');
                 const data = await response.json();
-                if (data.success && data.data && data.data.success && data.data.data) {
-                    notificationsData = data.data.data;
+                if (data.success && Array.isArray(data.data)) {
+                    notificationsData = data.data;
                     renderNotifications();
                     updateNotificationBadge();
                 } else {
@@ -2898,8 +2900,8 @@ if (data && data.qr_image) {
                 <div class="vp-notification-item" onclick="showNotificationDetail(${n.id})">
                     <div class="vp-notification-icon ${n.tipe || 'info'}">${getNotificationIcon(n.tipe)}</div>
                     <div class="vp-notification-content">
-                        <div class="vp-notification-title">${n.judul}</div>
-                        <div class="vp-notification-message">${n.pesan}</div>
+                        <div class="vp-notification-title">${escNotif(n.judul)}</div>
+                        <div class="vp-notification-message">${escNotif(n.pesan)}</div>
                         <div class="vp-notification-time">${getTimeAgo(n.created_at)}</div>
                     </div>
                 </div>`).join('');
