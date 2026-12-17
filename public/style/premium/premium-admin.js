@@ -55,6 +55,7 @@
         ['/admin/addstok', 'bi-database-fill-add', 'Add Stok'],
         ['/admin/premium-order', 'bi-receipt-cutoff', 'Order Premium'],
         ['/admin/notif-member', 'bi-megaphone-fill', 'Notif Member'],
+        ['/admin/informasi', 'bi-newspaper', 'Informasi & Notif'],
       ];
       return `
       <div class="sidebar-brand"><div class="brand-lockup"><div class="brand-badge"><i class="bi bi-lightning-charge-fill"></i></div>
