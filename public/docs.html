@@ -158,13 +158,14 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
   <details class="ep">
     <summary><span class="m">GET</span><span class="path">/h2h/premium/order/create</span><i class="bi bi-chevron-down chev"></i></summary>
     <div class="body">
-      <p class="desc">Membuat order. Pilih cara bayar dengan <span class="k">metode</span>: <span class="k">saldo</span> (default, langsung dibayar dari Saldo QRIS, detail akun langsung dikembalikan) atau <span class="k">qris</span> (dibuatkan QR pembayaran otomatis, detail akun tersedia setelah dibayar dan dicek lewat <span class="k">/h2h/premium/order/check</span>).</p>
+      <p class="desc">Membuat order. Pilih cara bayar dengan <span class="k">metode</span>: <span class="k">saldo</span> (default, langsung dibayar dari Saldo QRIS, detail akun langsung dikembalikan) atau <span class="k">qris</span> (dibuatkan QR pembayaran otomatis, detail akun tersedia setelah dibayar dan dicek lewat <span class="k">/h2h/premium/order/check</span>). Order QRIS yang belum dibayar bisa dibatalkan kapan saja lewat <span class="k">/h2h/premium/order/cancel</span>.</p>
       <h4>Parameter</h4>
       <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
         <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
         <tr><td><span class="k">id</span> <span class="req">*</span></td><td>query</td><td>ID produk</td></tr>
         <tr><td><span class="k">qty</span></td><td>query</td><td>Jumlah akun, default 1, maksimal 50</td></tr>
         <tr><td><span class="k">metode</span></td><td>query</td><td><span class="k">saldo</span> (default) atau <span class="k">qris</span> (pembayaran QRIS otomatis)</td></tr>
+        <tr><td><span class="k">expire</span></td><td>query</td><td>Hanya untuk <span class="k">metode=qris</span>. Batas waktu bayar dalam menit, otomatis batal setelah lewat. Bilangan bulat <b>5 sampai 60</b>. Kosong = ikut bawaan provider. Order juga bisa dibatalkan manual sebelum waktu habis.</td></tr>
         <tr><td><span class="k">reff_id</span></td><td>query</td><td>ID referensi buatan Anda (huruf, angka, - dan _, maks 64). Jika dipakai ulang, saldo tidak dipotong dua kali.</td></tr></table>
       <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
 <pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/create?id=canva1b&qty=1&reff_id=INV-001' \
@@ -247,10 +248,53 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
   <details class="ep">
     <summary><span class="m">GET</span><span class="path">/h2h/premium/order/create?metode=qris</span><i class="bi bi-chevron-down chev"></i></summary>
     <div class="body">
-      <p class="desc">Contoh alur pembayaran QRIS otomatis: panggil endpoint ini dengan <span class="k">metode=qris</span>, tampilkan <span class="k">qr_image</span> atau <span class="k">qris_string</span> ke pembeli, lalu cek status secara berkala ke <span class="k">/h2h/premium/order/check</span>. Stok dikunci selama order pending (sekitar 15 menit).</p>
+      <p class="desc">Contoh alur pembayaran QRIS otomatis: panggil endpoint ini dengan <span class="k">metode=qris</span>, tampilkan <span class="k">qr_image</span> atau <span class="k">qris_string</span> ke pembeli, lalu cek status secara berkala ke <span class="k">/h2h/premium/order/check</span>. Stok dikunci selama order pending. Atur batas waktunya dengan <span class="k">expire</span> (menit, 5 sampai 60), atau batalkan kapan saja lewat <span class="k">/h2h/premium/order/cancel</span>.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span> <span class="req">*</span></td><td>query</td><td>ID produk</td></tr>
+        <tr><td><span class="k">metode</span> <span class="req">*</span></td><td>query</td><td>Isi <span class="k">qris</span></td></tr>
+        <tr><td><span class="k">qty</span></td><td>query</td><td>Jumlah akun, default 1, maksimal 50</td></tr>
+        <tr><td><span class="k">expire</span></td><td>query</td><td>Batas waktu bayar (menit), 5 sampai 60. Setelah lewat, order otomatis <span class="k">expired</span>, stok kembali, QR tidak bisa dibayar lagi.</td></tr>
+        <tr><td><span class="k">reff_id</span></td><td>query</td><td>ID referensi buatan Anda (huruf, angka, - dan _, maks 64)</td></tr></table>
       <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
-<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/create?id=canva1b&qty=1&metode=qris&reff_id=INV-002' \
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/create?id=canva1b&qty=1&metode=qris&expire=5&reff_id=INV-002' \
   -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "message": "Order dibuat. Bayar QRIS di bawah, cek status dengan /h2h/premium/order/check, atau batalkan dengan /h2h/premium/order/cancel.",
+  "data": {
+    "order_id": "PRM-MK2X7Q0ZD4",
+    "reff_id": "INV-002",
+    "id": "canva1b",
+    "produk": "Canva Pro 1 Bulan",
+    "qty": 1,
+    "harga_satuan": 500,
+    "total": 540,
+    "status": "pending",
+    "metode": "qris",
+    "accounts": [],
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": null,
+    "expire_menit": 5,
+    "qris_string": "00020101021226...",
+    "qr_image": "data:image/png;base64,...",
+    "expires_at": "2026-12-16T01:05:00.000Z"
+  }
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: expire tidak valid <span class="tag t4">400</span></summary>
+<pre class="code">{
+  "success": false,
+  "code": "EXPIRE_TIDAK_VALID",
+  "message": "Parameter 'expire' (menit) harus bilangan bulat 5 sampai 60."
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: stok kurang <span class="tag t4">409</span></summary>
+<pre class="code">{ "success": false, "message": "Stok tidak cukup. Kurangi jumlah atau coba lagi nanti." }</pre></details>
+      <details class="sub"><summary>Respon gagal: terlalu banyak order pending <span class="tag t4">429</span></summary>
+<pre class="code">{ "success": false, "message": "Masih ada beberapa pesanan menunggu pembayaran. Selesaikan atau batalkan dulu." }</pre></details>
+      <details class="sub"><summary>Respon gagal: provider QRIS bermasalah <span class="tag t4">502</span></summary>
+<pre class="code">{ "success": false, "message": "Gagal membuat tagihan QRIS." }</pre></details>
     </div>
   </details>
 
@@ -285,7 +329,90 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
     "paid_at": "2026-12-16T01:00:00.000Z"
   }
 }</pre></details>
+      <details class="sub"><summary>Respon order QRIS masih pending <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "data": {
+    "order_id": "PRM-MK2X7Q0ZD4",
+    "reff_id": "INV-002",
+    "id": "canva1b",
+    "produk": "Canva Pro 1 Bulan",
+    "qty": 1,
+    "harga_satuan": 500,
+    "total": 540,
+    "status": "pending",
+    "metode": "qris",
+    "accounts": [],
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": null,
+    "expire_menit": 5,
+    "qris_string": "00020101021226...",
+    "qr_image": "data:image/png;base64,...",
+    "expires_at": "2026-12-16T01:05:00.000Z"
+  }
+}</pre></details>
+      <details class="sub"><summary>Status yang mungkin</summary>
+<pre class="code">pending    menunggu pembayaran
+success    sudah dibayar, accounts terisi
+expired    batas waktu (expire) habis, stok dikembalikan
+cancelled  dibatalkan lewat /h2h/premium/order/cancel
+failed     pembayaran gagal</pre></details>
       <details class="sub"><summary>Respon gagal <span class="tag t4">404</span></summary>
+<pre class="code">{ "success": false, "message": "Order premium tidak ditemukan di akun Anda." }</pre></details>
+    </div>
+  </details>
+
+  <!-- 5. ORDER CANCEL -->
+  <details class="ep">
+    <summary><span class="m">GET</span><span class="path">/h2h/premium/order/cancel</span><i class="bi bi-chevron-down chev"></i></summary>
+    <div class="body">
+      <p class="desc">Membatalkan order QRIS yang masih <span class="k">pending</span> kapan saja, tanpa menunggu <span class="k">expire</span>. Stok langsung dikembalikan dan QR di provider ikut dibatalkan. Isi salah satu: <span class="k">id</span> (order_id) atau <span class="k">reff_id</span>. Metode <span class="k">POST</span> juga didukung. Jika pembayaran ternyata sudah masuk, order diproses (status <span class="k">success</span>) dan tidak dibatalkan.</p>
+      <h4>Parameter</h4>
+      <table><tr><th>Nama</th><th>Lokasi</th><th>Keterangan</th></tr>
+        <tr><td><span class="k">X-APIKEY</span> <span class="req">*</span></td><td>header / query</td><td>API Key akun</td></tr>
+        <tr><td><span class="k">id</span></td><td>query / body</td><td>Order ID dari respons create</td></tr>
+        <tr><td><span class="k">reff_id</span></td><td>query / body</td><td>ID referensi saat create</td></tr></table>
+      <details class="sub"><summary>Request <span class="tag treq">curl</span></summary>
+<pre class="code" data-tpl="curl -X GET '{BASE}/h2h/premium/order/cancel?id=PRM-MK2X7Q0ZD4' \
+  -H 'X-APIKEY: KEY_ANDA'"></pre></details>
+      <details class="sub"><summary>Respon sukses <span class="tag t200">200</span></summary>
+<pre class="code">{
+  "success": true,
+  "message": "Order berhasil dibatalkan. Stok dikembalikan.",
+  "data": {
+    "order_id": "PRM-MK2X7Q0ZD4",
+    "reff_id": "INV-002",
+    "id": "canva1b",
+    "produk": "Canva Pro 1 Bulan",
+    "qty": 1,
+    "harga_satuan": 500,
+    "total": 540,
+    "status": "cancelled",
+    "metode": "qris",
+    "accounts": [],
+    "created_at": "2026-12-16T01:00:00.000Z",
+    "paid_at": null,
+    "cancelled_at": "2026-12-16T01:02:10.000Z",
+    "expire_menit": 5
+  }
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: order sudah tidak pending <span class="tag t4">400</span></summary>
+<pre class="code">{
+  "success": false,
+  "code": "BUKAN_PENDING",
+  "message": "Order sudah success.",
+  "data": { "order_id": "PRM-MK2X7Q0ZD4", "status": "success", "...": "..." }
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: sudah dibayar <span class="tag t4">409</span></summary>
+<pre class="code">{
+  "success": false,
+  "code": "SUDAH_DIBAYAR",
+  "message": "Pembayaran ternyata sudah masuk, pesanan diproses.",
+  "data": { "order_id": "PRM-MK2X7Q0ZD4", "status": "success", "accounts": [ "..." ] }
+}</pre></details>
+      <details class="sub"><summary>Respon gagal: provider QRIS bermasalah <span class="tag t4">502</span></summary>
+<pre class="code">{ "success": false, "code": "PROVIDER_GAGAL", "message": "Gagal membatalkan tagihan." }</pre></details>
+      <details class="sub"><summary>Respon gagal: order tidak ditemukan <span class="tag t4">404</span></summary>
 <pre class="code">{ "success": false, "message": "Order premium tidak ditemukan di akun Anda." }</pre></details>
     </div>
   </details>
@@ -401,9 +528,10 @@ failed     gagal</pre></details>
       <tr><td>401</td><td>API Key tidak valid</td></tr>
       <tr><td>403</td><td>Akun belum terverifikasi, nonaktif, atau IP tidak ada di whitelist</td></tr>
       <tr><td>404</td><td>Produk atau order tidak ditemukan</td></tr>
-      <tr><td>409</td><td>Stok tidak cukup</td></tr>
+      <tr><td>409</td><td>Stok tidak cukup / order sudah dibayar saat dibatalkan</td></tr>
       <tr><td>429</td><td>Request terlalu cepat, tunggu sebentar</td></tr>
-      <tr><td>500</td><td>Kesalahan server</td></tr></table>
+      <tr><td>500</td><td>Kesalahan server</td></tr>
+      <tr><td>502</td><td>Provider QRIS tidak merespons</td></tr></table>
   </section>
 </main>
 
