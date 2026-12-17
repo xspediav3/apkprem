@@ -26,7 +26,10 @@ async function getPremiumFee(role) {
 }
 
 // ---------- KONFIGURASI ----------
-const ORDER_TTL_MS = 15 * 60 * 1000; // QRIS berlaku 15 menit
+const ORDER_TTL_MS = 15 * 60 * 1000; // default masa berlaku QRIS (order web / API tanpa parameter expire)
+const EXPIRE_MIN_MENIT = 5;   // batas bawah masa berlaku QRIS yang boleh diatur lewat API
+const EXPIRE_MAX_MENIT = 60;  // batas atas (stok dikunci selama order pending)
+const EXPIRE_GRACE_MS = 60 * 1000;
 const MAX_QTY = 50;
 const MAX_PENDING_PER_USER = 5;
 
@@ -101,7 +104,9 @@ const orderSchema = new mongoose.Schema({
   providerNet: Number,
   providerReference: String,
   expiresAt: Date,
+  expireMenit: Number, // masa berlaku QRIS yang dipilih saat order (menit), null = bawaan provider
   paidAt: Date,
+  cancelledAt: Date,
   accounts: [
     {
       email: String,
@@ -355,7 +360,7 @@ async function finalizeOrder(orderId) {
 async function closeOrder(orderId, status) {
   const order = await PremiumOrder.findOneAndUpdate(
     { orderId, status: "pending" },
-    { $set: { status } },
+    { $set: { status, ...(status === "cancelled" ? { cancelledAt: new Date() } : {}) } },
     { new: true }
   );
   if (order) await releaseStock(orderId);
@@ -379,7 +384,21 @@ async function syncOrder(order) {
     await closeOrder(order.orderId, status);
     return await PremiumOrder.findOne({ orderId: order.orderId });
   }
-  if (order.expiresAt && order.expiresAt.getTime() + 60 * 1000 < Date.now()) {
+  // Batas waktu order (bisa diatur lewat parameter expire) sudah lewat.
+  // Invoice di provider dibatalkan dulu supaya QR tidak bisa dibayar lagi setelah stok dilepas.
+  if (order.expiresAt && order.expiresAt.getTime() + EXPIRE_GRACE_MS < Date.now()) {
+    if (order.provider === "dipay") {
+      try {
+        const r = await cancelDipayInvoice(order.providerId || order.ditzId);
+        if (!r.cancelled && r.status === "success") {
+          return (await finalizeOrder(order.orderId)) || (await PremiumOrder.findOne({ orderId: order.orderId }));
+        }
+      } catch (e) {
+        // Provider tidak bisa dihubungi: biarkan pending dan coba lagi di sinkronisasi berikutnya,
+        // supaya pembayaran yang masuk belakangan tidak hilang.
+        return order;
+      }
+    }
     await closeOrder(order.orderId, "expired");
     return await PremiumOrder.findOne({ orderId: order.orderId });
   }
@@ -388,15 +407,21 @@ async function syncOrder(order) {
 
 async function expireOldOrders() {
   try {
-    const cutoff = new Date(Date.now() - ORDER_TTL_MS - 60 * 1000);
-    const olds = await PremiumOrder.find({ status: "pending", createdAt: { $lt: cutoff } }).limit(30);
+    const now = Date.now();
+    const olds = await PremiumOrder.find({
+      status: "pending",
+      $or: [
+        { expiresAt: { $lt: new Date(now - EXPIRE_GRACE_MS) } },
+        { expiresAt: { $exists: false }, createdAt: { $lt: new Date(now - ORDER_TTL_MS - EXPIRE_GRACE_MS) } },
+      ],
+    }).limit(30);
     for (const o of olds) await syncOrder(o);
   } catch (e) {
     console.error("[premium] expireOldOrders:", e && e.message);
   }
 }
 
-function watchOrder(orderId) {
+function watchOrder(orderId, ttlMs = ORDER_TTL_MS) {
   const timer = setInterval(async () => {
     try {
       const o = await PremiumOrder.findOne({ orderId });
@@ -406,7 +431,38 @@ function watchOrder(orderId) {
       /* abaikan */
     }
   }, 10000);
-  setTimeout(() => clearInterval(timer), ORDER_TTL_MS + 90 * 1000);
+  setTimeout(() => clearInterval(timer), ttlMs + 90 * 1000);
+}
+
+// Batalkan order QRIS yang masih pending (dipakai web & API).
+// Mengembalikan { ok, http, code, message, order, sudahDibayar }.
+async function cancelPendingOrder(o) {
+  if (o.status !== "pending") {
+    return { ok: false, http: 400, code: "BUKAN_PENDING", message: `Order sudah ${o.status}.`, order: o };
+  }
+  // Jangan batalkan kalau ternyata sudah dibayar
+  const synced = await syncOrder(o);
+  if (synced.status === "success") {
+    return { ok: false, http: 409, code: "SUDAH_DIBAYAR", sudahDibayar: true, message: "Pembayaran ternyata sudah masuk, pesanan diproses.", order: synced };
+  }
+  if (synced.status !== "pending") return { ok: true, order: synced };
+
+  if (o.provider === "dipay") {
+    let cancelRes;
+    try {
+      cancelRes = await cancelDipayInvoice(o.providerId || o.ditzId);
+    } catch (e) {
+      return { ok: false, http: 502, code: "PROVIDER_GAGAL", message: e.message || "Gagal membatalkan tagihan.", order: synced };
+    }
+    if (!cancelRes.cancelled) {
+      const again = await syncOrder(o);
+      return { ok: false, http: 409, code: "SUDAH_DIBAYAR", message: cancelRes.message || "Pembayaran ternyata sudah masuk.", order: again };
+    }
+  }
+  // Order lama (provider Ditznesia) hanya ditutup secara lokal.
+  await closeOrder(o.orderId, "cancelled");
+  const after = await PremiumOrder.findOne({ orderId: o.orderId });
+  return { ok: true, order: after };
 }
 
 // ---------- VIEW ----------
@@ -440,7 +496,7 @@ function viewOrder(o, { withAccounts }) {
 
 // ---------- ORDER VIA PEMBAYARAN OTOMATIS QRIS (dipakai web & API) ----------
 // Stok di-reserve, invoice QRIS dibuat, lalu order menunggu pembayaran (dicek otomatis).
-async function createQrisOrder(user, { productId, qty, reffId = "", source = "web" }) {
+async function createQrisOrder(user, { productId, qty, reffId = "", source = "web", expireMenit = null }) {
   productId = normProductId(productId);
   qty = parseInt(qty, 10);
   const userId = String(user._id);
@@ -478,6 +534,11 @@ async function createQrisOrder(user, { productId, qty, reffId = "", source = "we
   }
   let expiresAt = invoice.expiresAt ? new Date(invoice.expiresAt) : new Date(Date.now() + 10 * 60 * 1000);
   if (Number.isNaN(expiresAt.getTime())) expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  // Masa berlaku dipilih sendiri lewat API (parameter expire, menit). Tanpa parameter = ikut provider.
+  const pilihMenit = Number(expireMenit);
+  if (Number.isFinite(pilihMenit) && pilihMenit >= EXPIRE_MIN_MENIT) {
+    expiresAt = new Date(Date.now() + Math.min(pilihMenit, EXPIRE_MAX_MENIT) * 60 * 1000);
+  }
 
   let order;
   try {
@@ -508,12 +569,13 @@ async function createQrisOrder(user, { productId, qty, reffId = "", source = "we
       providerNet: invoice.net,
       providerReference: invoice.ref,
       expiresAt,
+      expireMenit: Number.isFinite(pilihMenit) && pilihMenit >= EXPIRE_MIN_MENIT ? Math.min(pilihMenit, EXPIRE_MAX_MENIT) : undefined,
     });
   } catch (e) {
     await releaseStock(orderId).catch(() => {});
     throw e;
   }
-  watchOrder(orderId);
+  watchOrder(orderId, Math.max(expiresAt.getTime() - Date.now(), 0));
   return { ok: true, order };
 }
 
@@ -850,38 +912,14 @@ router.post("/order/cancel", requireLogin, async (req, res) => {
     if (!o || o.userId !== String(req.session.userId)) {
       return res.status(404).json({ success: false, message: "Order tidak ditemukan." });
     }
-    if (o.status !== "pending") {
-      return res.status(400).json({ success: false, message: `Order sudah ${o.status}.` });
+    const r = await cancelPendingOrder(o);
+    if (!r.ok) {
+      const data = r.order ? viewOrder(r.order, { withAccounts: true }) : undefined;
+      if (r.code === "BUKAN_PENDING") return res.status(400).json({ success: false, message: r.message });
+      if (r.code === "SUDAH_DIBAYAR" && r.sudahDibayar) return res.json({ success: false, message: r.message, data });
+      return res.status(r.http).json({ success: false, message: r.message, data });
     }
-
-    // Jangan batalkan kalau ternyata sudah dibayar
-    const synced = await syncOrder(o);
-    if (synced.status === "success") {
-      return res.json({ success: false, message: "Pembayaran ternyata sudah masuk, pesanan diproses.", data: viewOrder(synced, { withAccounts: true }) });
-    }
-    if (synced.status !== "pending") {
-      return res.json({ success: true, data: viewOrder(synced, { withAccounts: true }) });
-    }
-
-    if (o.provider === "dipay") {
-      let cancelRes;
-      try {
-        cancelRes = await cancelDipayInvoice(o.providerId || o.ditzId);
-      } catch (e) {
-        return res.status(502).json({ success: false, message: e.message || "Gagal membatalkan tagihan." });
-      }
-      if (!cancelRes.cancelled) {
-        const again = await syncOrder(o);
-        return res.status(409).json({ success: false, message: cancelRes.message || "Pembayaran ternyata sudah masuk.", data: viewOrder(again, { withAccounts: true }) });
-      }
-      await closeOrder(o.orderId, "cancelled");
-      const after = await PremiumOrder.findOne({ orderId: o.orderId });
-      return res.json({ success: true, data: viewOrder(after, { withAccounts: false }) });
-    }
-    // Order lama (provider Ditznesia) hanya ditutup secara lokal.
-    await closeOrder(o.orderId, "cancelled");
-    const after = await PremiumOrder.findOne({ orderId: o.orderId });
-    res.json({ success: true, data: viewOrder(after, { withAccounts: false }) });
+    return res.json({ success: true, data: viewOrder(r.order, { withAccounts: r.order.status === "success" }) });
   } catch (e) {
     console.error("[premium] order/cancel:", e);
     res.status(500).json({ success: false, message: "Gagal membatalkan." });
@@ -1241,5 +1279,9 @@ router.listStock = listStock;
 
 router.createQrisOrder = createQrisOrder;
 router.syncOrder = syncOrder;
+router.cancelPendingOrder = cancelPendingOrder;
+router.expireOldOrders = expireOldOrders;
+router.EXPIRE_MIN_MENIT = EXPIRE_MIN_MENIT;
+router.EXPIRE_MAX_MENIT = EXPIRE_MAX_MENIT;
 
 module.exports = router;

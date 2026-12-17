@@ -35,6 +35,8 @@ function premiumOrderView(o, extra = {}) {
     accounts: o.status === "success" ? premiumAccountsView(o.accounts) : [],
     created_at: o.createdAt,
     paid_at: o.paidAt || null,
+    ...(o.status === "cancelled" ? { cancelled_at: o.cancelledAt || null } : {}),
+    ...(o.metode === "qris" && o.expireMenit ? { expire_menit: o.expireMenit } : {}),
     ...(o.status === "pending" ? { qris_string: o.qrisString || null, qr_image: o.qrImage || null, expires_at: o.expiresAt || null } : {}),
     ...extra,
   };
@@ -85,6 +87,7 @@ function groupAplikasi(list) {
 router.get("/premium/stok", validateApiKey, async (req, res) => {
   try {
     const { id, search, kategori } = req.query;
+    await premium.expireOldOrders(); // lepas stok dari order QRIS yang sudah lewat batas waktu
     const data = await premium.listStock({ id, search, kategori });
     if (id && !data.length) {
       return res.status(404).json({ success: false, message: "Produk tidak ditemukan." });
@@ -111,6 +114,8 @@ router.get("/premium/stok", validateApiKey, async (req, res) => {
 // Order premium via API. Pilih pembayaran dengan parameter metode:
 //   metode=saldo (default) -> potong Saldo QRIS web, langsung sukses.
 //   metode=qris            -> buat invoice QRIS otomatis, cek status dengan /premium/order/check.
+//                             Opsional expire=<menit> (5-60): batal otomatis setelah N menit.
+//                             Bisa dibatalkan kapan saja lewat /premium/order/cancel.
 router.get("/premium/order/create", validateApiKey, async (req, res) => {
   try {
     const { id, qty, reff_id } = req.query;
@@ -122,7 +127,20 @@ router.get("/premium/order/create", validateApiKey, async (req, res) => {
     const jumlah = qty === undefined || qty === "" ? 1 : qty;
 
     if (metode === "qris") {
-      const made = await premium.createQrisOrder(req.user, { productId: id, qty: jumlah, reffId, source: "api" });
+      // expire (menit): batas auto-cancel. Kosong = ikut bawaan provider. Minimal 5 menit.
+      let expireMenit = null;
+      if (req.query.expire !== undefined && req.query.expire !== "") {
+        expireMenit = Number(req.query.expire);
+        if (!Number.isInteger(expireMenit) || expireMenit < premium.EXPIRE_MIN_MENIT || expireMenit > premium.EXPIRE_MAX_MENIT) {
+          return res.status(400).json({
+            success: false,
+            code: "EXPIRE_TIDAK_VALID",
+            message: `Parameter 'expire' (menit) harus bilangan bulat ${premium.EXPIRE_MIN_MENIT} sampai ${premium.EXPIRE_MAX_MENIT}.`,
+          });
+        }
+      }
+      await premium.expireOldOrders();
+      const made = await premium.createQrisOrder(req.user, { productId: id, qty: jumlah, reffId, source: "api", expireMenit });
       if (!made.ok) {
         return res.status(made.status || 400).json({ success: false, message: made.message, ...(made.stok !== undefined ? { stok: made.stok } : {}) });
       }
@@ -135,7 +153,7 @@ router.get("/premium/order/create", validateApiKey, async (req, res) => {
       }
       return res.status(200).json({
         success: true,
-        message: "Order dibuat. Bayar QRIS di bawah, lalu cek status dengan /h2h/premium/order/check.",
+        message: "Order dibuat. Bayar QRIS di bawah, cek status dengan /h2h/premium/order/check, atau batalkan dengan /h2h/premium/order/cancel.",
         data: premiumOrderView(made.order),
       });
     }
@@ -211,6 +229,46 @@ router.get("/premium/order/check", validateApiKey, async (req, res) => {
     return res.status(500).json({ success: false, message: "Terjadi kesalahan internal saat memeriksa order premium." });
   }
 });
+
+// Batalkan order QRIS yang masih pending kapan saja (tidak perlu menunggu expire).
+// Stok langsung dikembalikan dan invoice QRIS di provider ikut dibatalkan.
+// Jika pembayaran ternyata sudah masuk, order diproses (status success) dan tidak dibatalkan.
+async function orderCancel(req, res) {
+  try {
+    const id = String(req.query.id || req.query.order_id || req.body?.id || req.body?.order_id || "").trim();
+    const reff = String(req.query.reff_id || req.body?.reff_id || "").trim();
+    if (!id && !reff) {
+      return res.status(400).json({ success: false, message: "Parameter 'id' (order_id) atau 'reff_id' harus diisi." });
+    }
+    const filter = { userId: String(req.user._id) };
+    if (id) filter.orderId = id;
+    else filter.reffId = reff;
+
+    const order = await premium.PremiumOrder.findOne(filter);
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order premium tidak ditemukan di akun Anda." });
+    }
+    const r = await premium.cancelPendingOrder(order);
+    if (!r.ok) {
+      return res.status(r.http).json({
+        success: false,
+        code: r.code,
+        message: r.message,
+        ...(r.order ? { data: premiumOrderView(r.order) } : {}),
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Order berhasil dibatalkan. Stok dikembalikan.",
+      data: premiumOrderView(r.order),
+    });
+  } catch (error) {
+    console.error("[h2h] premium/order/cancel:", error);
+    return res.status(500).json({ success: false, message: "Terjadi kesalahan internal saat membatalkan order premium." });
+  }
+}
+
+router.all("/premium/order/cancel", validateApiKey, orderCancel);
 
 // ===== DEPOSIT SALDO QRIS VIA API (top up saldo web / dipakai payment gateway) =====
 const DEPOSIT_MIN = 200;
