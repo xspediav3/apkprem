@@ -5,6 +5,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const axios = require("axios");
+const { composeQrisBuffer } = require("./qrisbg");
 const { createDipayInvoice, getDipayInvoiceStatus, cancelDipayInvoice, normalizeDipayStatus } = require("./dipay");
 const { getPaymentSettings } = require("./settings");
 const router = express.Router();
@@ -923,6 +924,27 @@ router.post("/order/cancel", requireLogin, async (req, res) => {
   } catch (e) {
     console.error("[premium] order/cancel:", e);
     res.status(500).json({ success: false, message: "Gagal membatalkan." });
+  }
+});
+
+// Gambar QRIS + background untuk order yang masih pending (publik, dipakai qr_image di API h2h).
+// Jika order sudah tidak pending, gambar tidak tersedia lagi.
+router.get("/qr/:id", async (req, res) => {
+  try {
+    const orderId = String(req.params.id || "").replace(/\.png$/i, "");
+    if (!/^[A-Za-z0-9_-]{4,64}$/.test(orderId)) return res.status(404).end();
+    const o = await PremiumOrder.findOne({ orderId, status: "pending" }).select("qrisString").lean();
+    if (!o || !o.qrisString) return res.status(404).end();
+    const buf = await composeQrisBuffer(o.qrisString);
+    res.set({
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=300",
+      "Access-Control-Allow-Origin": "*",
+    });
+    res.send(buf);
+  } catch (e) {
+    console.error("[premium] qr:", e && e.message);
+    res.status(500).end();
   }
 });
 

@@ -5,6 +5,7 @@
 // ============================================================
 const express = require("express");
 const axios = require("axios");
+const { composeQrisBuffer } = require("./qrisbg");
 const { createDipayInvoice, getDipayInvoiceStatus, cancelDipayInvoice, getDipayApiKey, normalizeDipayStatus } = require("./dipay");
 const { getPaymentSettings, calcDepositFee } = require("./settings");
 const router = express.Router();
@@ -432,6 +433,24 @@ router.get("/qr/:id", async (req, res) => {
     res.send(buf);
   } catch (e) {
     console.error("[qr] gagal:", e.message);
+    res.status(500).end();
+  }
+});
+
+// Versi dengan background (dipakai qr_image di API h2h). Route /qr/:id di atas tetap polos untuk halaman web,
+// karena web menempelkan background sendiri di canvas.
+router.get("/qr-bg/:id", async (req, res) => {
+  try {
+    const id = String(req.params.id || "").replace(/\.png$/i, "");
+    if (!id || id.length > 80) return res.status(404).end();
+    const doc = await User.findOne({ "historyDeposit.id": id }, { "historyDeposit.$": 1 }).lean();
+    const item = doc?.historyDeposit?.[0];
+    if (!item?.qris_string || String(item.status).toLowerCase() !== "pending") return res.status(404).end();
+    const buf = await composeQrisBuffer(item.qris_string);
+    res.set({ "Content-Type": "image/png", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" });
+    res.send(buf);
+  } catch (e) {
+    console.error("[qr-bg] gagal:", e.message);
     res.status(500).end();
   }
 });

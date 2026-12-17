@@ -21,7 +21,11 @@ function premiumAccountsView(list) {
   }));
 }
 
-function premiumOrderView(o, extra = {}) {
+function baseUrlOf(req) {
+  return String(process.env.APP_URL || process.env.BASE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+}
+
+function premiumOrderView(req, o, extra = {}) {
   return {
     order_id: o.orderId,
     reff_id: o.reffId || null,
@@ -37,7 +41,7 @@ function premiumOrderView(o, extra = {}) {
     paid_at: o.paidAt || null,
     ...(o.status === "cancelled" ? { cancelled_at: o.cancelledAt || null } : {}),
     ...(o.metode === "qris" && o.expireMenit ? { expire_menit: o.expireMenit } : {}),
-    ...(o.status === "pending" ? { qris_string: o.qrisString || null, qr_image: o.qrImage || null, expires_at: o.expiresAt || null } : {}),
+    ...(o.status === "pending" ? { qris_string: o.qrisString || null, qr_image: `${baseUrlOf(req)}/api/premium/qr/${encodeURIComponent(o.orderId)}.png`, qr_image_polos: o.qrImage || null, expires_at: o.expiresAt || null } : {}),
     ...extra,
   };
 }
@@ -148,13 +152,13 @@ router.get("/premium/order/create", validateApiKey, async (req, res) => {
         return res.status(200).json({
           success: true, duplicate: true,
           message: "reff_id sudah pernah dipakai. Menampilkan order sebelumnya.",
-          data: premiumOrderView(made.order),
+          data: premiumOrderView(req, made.order),
         });
       }
       return res.status(200).json({
         success: true,
         message: "Order dibuat. Bayar QRIS di bawah, cek status dengan /h2h/premium/order/check, atau batalkan dengan /h2h/premium/order/cancel.",
-        data: premiumOrderView(made.order),
+        data: premiumOrderView(req, made.order),
       });
     }
 
@@ -188,13 +192,13 @@ router.get("/premium/order/create", validateApiKey, async (req, res) => {
         success: true,
         duplicate: true,
         message: "reff_id sudah pernah dipakai. Menampilkan order sebelumnya, saldo tidak dipotong lagi.",
-        data: premiumOrderView(result.order),
+        data: premiumOrderView(req, result.order),
       });
     }
     return res.status(200).json({
       success: true,
       message: "Pesanan berhasil. Detail akun juga dikirim ke email Anda.",
-      data: premiumOrderView(result.order, {
+      data: premiumOrderView(req, result.order, {
         metode: "saldo",
         sisa_saldo: result.saldo,
         sisa_saldo_qris: Number(result.saldoQris2 || 0),
@@ -223,7 +227,7 @@ router.get("/premium/order/check", validateApiKey, async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: "Order premium tidak ditemukan di akun Anda." });
     }
-    return res.status(200).json({ success: true, data: premiumOrderView(order) });
+    return res.status(200).json({ success: true, data: premiumOrderView(req, order) });
   } catch (error) {
     console.error("[h2h] premium/order/check:", error);
     return res.status(500).json({ success: false, message: "Terjadi kesalahan internal saat memeriksa order premium." });
@@ -254,13 +258,13 @@ async function orderCancel(req, res) {
         success: false,
         code: r.code,
         message: r.message,
-        ...(r.order ? { data: premiumOrderView(r.order) } : {}),
+        ...(r.order ? { data: premiumOrderView(req, r.order) } : {}),
       });
     }
     return res.status(200).json({
       success: true,
       message: "Order berhasil dibatalkan. Stok dikembalikan.",
-      data: premiumOrderView(r.order),
+      data: premiumOrderView(req, r.order),
     });
   } catch (error) {
     console.error("[h2h] premium/order/cancel:", error);
@@ -280,7 +284,11 @@ function normDepositId(v) {
   return s.startsWith("DP-") ? s : `DP-${s}`;
 }
 
-function depositView(item) {
+function depositQrBg(req, id) {
+  return `${baseUrlOf(req)}/api/deposit/qr-bg/${encodeURIComponent(id)}.png`;
+}
+
+function depositView(req, item) {
   const pending = String(item.status).toLowerCase() === "pending";
   return {
     trx_id: item.id,
@@ -291,7 +299,7 @@ function depositView(item) {
     created_at: item.created_at || null,
     paid_at: item.status === "success" ? item.provider_time || null : null,
     expires_at: item.provider_expires_at || null,
-    ...(pending ? { qris_string: item.qris_string || null, qr_image: item.qr_image || null } : {}),
+    ...(pending ? { qris_string: item.qris_string || null, qr_image: depositQrBg(req, item.id), qr_image_polos: item.qr_image || null } : {}),
   };
 }
 
@@ -317,7 +325,8 @@ async function depositCreate(req, res) {
         total_bayar: history.total_amount,
         status: "pending",
         qris_string: invoice.qrisString,
-        qr_image: history.qr_image,
+        qr_image: depositQrBg(req, localId),
+        qr_image_polos: history.qr_image,
         expires_at: expiresAt,
       },
     });
@@ -335,7 +344,7 @@ router.get("/deposit/status", validateApiKey, async (req, res) => {
     if (!localId) return res.status(400).json({ success: false, message: "Parameter 'id' (trx_id deposit) wajib diisi." });
     const item = await deposit.syncQrisDeposit(req.user._id, localId);
     if (!item) return res.status(404).json({ success: false, message: "Deposit tidak ditemukan di akun Anda." });
-    return res.status(200).json({ success: true, data: depositView(item) });
+    return res.status(200).json({ success: true, data: depositView(req, item) });
   } catch (error) {
     console.error("[h2h] deposit/status:", error);
     return res.status(500).json({ success: false, message: "Gagal mengecek status deposit." });
