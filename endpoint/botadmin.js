@@ -279,7 +279,7 @@ const GATE_HTML = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Docs Terkunci - XS-Pedia</title>
-<link rel="icon" type="image/png" href="/media/logo.png">
+<link rel="icon" type="image/png" href="/site/logo">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Manrope:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}

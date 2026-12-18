@@ -1083,7 +1083,7 @@ router.post("/admin/products", requireAdminJson, async (req, res) => {
       return res.status(400).json({ success: false, message: "Harga harus angka lebih dari 0." });
     }
     if (logo && !/^(https?:\/\/|\/|data:image\/)/i.test(logo)) {
-      return res.status(400).json({ success: false, message: "Logo harus berupa link gambar (https://...) atau path seperti /media/logo.png." });
+      return res.status(400).json({ success: false, message: "Logo harus berupa link gambar (https://...) atau path seperti /site/logo." });
     }
 
     const exists = await PremiumProduct.findOne({ productId }).lean();
