@@ -199,7 +199,8 @@ function renderProductPicker(wrapperId, selectId, items, placeholder, selectedVa
     select.innerHTML = (selectId === 'fProduk' ? '<option value="">Semua produk</option>' : '<option value="">Pilih produk...</option>') +
         currentItems.map(p => `<option value="${PA.esc(p.productId)}">${PA.esc(p.productId)}</option>`).join('');
     select.value = selectedValue || '';
-    const selected = currentItems.find(p => p.productId === select.value);
+    const chosenValue = select.value;
+    const selected = currentItems.find(p => p.productId === chosenValue);
     const currentLabel = selected ? `${selected.nama || selected.productId} (${selected.productId})` : placeholder;
     wrapper.innerHTML = `
         <select id="${selectId}" class="pa-hidden-select" aria-hidden="true">${select.innerHTML}</select>
@@ -212,6 +213,9 @@ function renderProductPicker(wrapperId, selectId, items, placeholder, selectedVa
             ${currentItems.map(p => `<button type="button" class="pa-picker-option ${p.productId===select.value?'active':''}" data-value="${PA.esc(p.productId)}"><span class="pa-picker-logo">${safeLogo(p.logo)}</span><span>${PA.esc(p.nama || p.productId)}<small>${PA.esc(p.productId)} · Stok tersedia: ${Number(p.stok?.available || 0)}</small></span></button>`).join('')}
         </div>`;
     const hiddenSelect = wrapper.querySelector('select');
+    // innerHTML tidak membawa nilai terpilih, jadi harus diset ulang. Tanpa ini nilai <select>
+    // kosong walau produk terlihat terpilih, sehingga "Tambah Stok" selalu ditolak.
+    hiddenSelect.value = chosenValue;
     const trigger = wrapper.querySelector('.pa-picker-trigger');
     trigger.addEventListener('click', () => {
         document.querySelectorAll('.pa-product-picker.open').forEach(el => { if (el !== wrapper) { el.classList.remove('open'); el.querySelector('.pa-picker-trigger')?.setAttribute('aria-expanded','false'); } });
@@ -353,7 +357,7 @@ $('btnAdd').addEventListener('click', async () => {
         productId: $('sProduk').value, email: $('sEmail').value.trim(), password: $('sPass').value.trim(),
         profil: $('sProfil').value.trim(), pin: $('sPin').value.trim(), twofa: $('s2fa').value.trim(),
     };
-    if (!item.productId || !item.email || !item.password) return PA.toast('Pilih produk, lalu isi email dan password.');
+    if (!item.productId || !item.email || !item.password) return PA.toast('Pilih produk, lalu isi email dan password.', 'warn');
     $('btnAdd').disabled = true;
     try {
         // Edit memakai PUT pada endpoint stok yang sama; backend perlu menyediakan route PUT untuk menyimpan perubahan akun.
