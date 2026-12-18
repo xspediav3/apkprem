@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logo &amp; Banner - Xs-Pedia Comic Admin</title>
+    <link rel="icon" href="/site/logo">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style/premium/premium-admin.css">
+    <style>
+        .tp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+        .tp-sub{font-size:.8rem;font-weight:700;color:var(--ink-muted);margin-top:.25rem}
+        .tp-count{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border:2.5px solid var(--ink-black);border-radius:999px;background:var(--c-yellow-soft);font-weight:800;font-size:.8rem}
+        .tp-count.full{background:var(--c-red-soft)}
+        .tp-logo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px}
+        .tp-logo-box{width:120px;height:120px;border:3px solid var(--ink-black);border-radius:22px;background:
+            conic-gradient(#f1f5f9 25%,#fff 0 50%,#f1f5f9 0 75%,#fff 0) 0 0/16px 16px;display:grid;place-items:center;overflow:hidden;box-shadow:var(--comic-shadow-sm);flex:0 0 120px}
+        .tp-logo-box img{width:100%;height:100%;object-fit:contain}
+        .tp-ctl{display:flex;flex-direction:column;gap:10px;min-width:0}
+        .tp-btns{display:flex;gap:8px;flex-wrap:wrap}
+        .tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:14px}
+        .tp-card{border:3px solid var(--ink-black);border-radius:16px;background:#fff;overflow:hidden;box-shadow:4px 5px 0 var(--ink-black);display:flex;flex-direction:column;animation:tpIn .3s ease both}
+        @keyframes tpIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+        .tp-thumb{position:relative;aspect-ratio:16/7;background:conic-gradient(#f1f5f9 25%,#fff 0 50%,#f1f5f9 0 75%,#fff 0) 0 0/16px 16px;border-bottom:3px solid var(--ink-black)}
+        .tp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+        .tp-num{position:absolute;top:8px;left:8px;min-width:28px;height:28px;padding:0 8px;display:grid;place-items:center;border:2.5px solid var(--ink-black);border-radius:8px;background:var(--c-yellow);font-weight:800;font-size:.8rem}
+        .tp-meta{padding:10px 12px 0;font-size:.74rem;font-weight:700;color:var(--ink-muted);word-break:break-all}
+        .tp-act{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 12px;margin-top:auto}
+        .tp-add{border:3px dashed var(--ink-black);border-radius:16px;min-height:180px;display:grid;place-items:center;text-align:center;padding:16px;cursor:pointer;background:var(--c-cyan-soft);font-weight:800;transition:transform .12s ease,background .12s ease}
+        .tp-add:hover{transform:translateY(-3px);background:#a5f3fc}
+        .tp-add i{font-size:2rem;display:block;margin-bottom:6px}
+        .tp-add small{display:block;font-weight:700;color:var(--ink-muted);margin-top:4px}
+        .tp-warn{margin-top:12px;padding:10px 12px;border:3px solid var(--ink-black);border-radius:12px;background:var(--c-orange-soft);font-weight:800;font-size:.82rem;display:none}
+        .tp-busy{opacity:.55;pointer-events:none}
+        .tp-skel{height:150px;border:3px solid var(--ink-black);border-radius:16px;background:linear-gradient(90deg,#f1f5f9,#e2e8f0,#f1f5f9);background-size:200% 100%;animation:tpSk 1.2s linear infinite}
+        @keyframes tpSk{to{background-position:-200% 0}}
+    </style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="page-wrapper">
+    <nav class="sidebar" id="sidebar"></nav>
+    <div class="content-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Menu"><i class="bi bi-list"></i></button>
+                <span class="comic-title" style="font-size:1.3rem">Logo &amp; Banner</span>
+            </div>
+            <span class="caption-tag"><i class="bi bi-images"></i> Tampilan Website</span>
+        </header>
+        <main class="main-content">
+            <div class="page-header"><h1 class="page-heading comic-title">Logo &amp; Banner</h1></div>
+
+            <!-- LOGO -->
+            <div class="comic-panel">
+                <div class="card-header tp-head">
+                    <div>
+                        <h3 class="comic-title">Logo Website</h3>
+                        <div class="tp-sub">Dipakai di sidebar, halaman login/daftar, dan ikon tab browser. Disarankan PNG transparan, persegi.</div>
+                    </div>
+                </div>
+                <div class="tp-logo-row">
+                    <div class="tp-logo-box"><img id="logoImg" alt="Logo"></div>
+                    <div class="tp-ctl">
+                        <div class="tp-btns">
+                            <label class="pa-btn blue" for="logoFile"><i class="bi bi-upload"></i> <span id="logoBtnText">Upload Logo PNG</span></label>
+                            <button type="button" class="pa-btn ghost" id="btnLogoReset" style="display:none"><i class="bi bi-arrow-counterclockwise"></i> Kembalikan Bawaan</button>
+                            <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                        </div>
+                        <div class="pa-hint" id="logoInfo">Memuat...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BANNER -->
+            <div class="comic-panel">
+                <div class="card-header tp-head">
+                    <div>
+                        <h3 class="comic-title">Banner Dashboard</h3>
+                        <div class="tp-sub">Slide di dashboard user. Minimal 1, maksimal 5 banner. Rasio terbaik lebar (mis. 1280&times;560).</div>
+                    </div>
+                    <span class="tp-count" id="bannerCount"><i class="bi bi-collection"></i> 0 / 5</span>
+                </div>
+                <div class="tp-warn" id="bannerWarn"><i class="bi bi-exclamation-triangle-fill"></i> Belum ada banner. Upload minimal 1 banner agar slide tampil di dashboard.</div>
+                <div class="tp-grid" id="bannerGrid"><div class="tp-skel"></div><div class="tp-skel"></div></div>
+                <input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                <div class="pa-hint" style="margin-top:12px">Gambar otomatis dikecilkan (maks lebar 1280px) dan tetap PNG selama ukurannya masih ringan. Semua gambar disimpan di database, bukan di folder proyek.</div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="/style/premium/premium-admin.js"></script>
+<script>
+document.getElementById('sidebar').innerHTML = PA.sidebar('/admin/tampilan');
+const $ = PA.$;
+const MIN = 1, MAX = 5;
+let state = { logo: null, banners: [] };
+let replaceId = null; // id banner yang sedang diganti (null = tambah baru)
+
+const fmtSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+function loadImage(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('File bukan gambar yang valid.')); };
+        img.src = url;
+    });
+}
+const toBlob = (canvas, type, q) => new Promise((res) => canvas.toBlob(res, type, q));
+
+// Kecilkan gambar; pertahankan PNG kalau masih ringan, kalau tidak pakai WEBP/JPG.
+async function prepare(file, maxW, maxBytes) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('File harus PNG, JPG, atau WEBP.');
+    const img = await loadImage(file);
+    const ratio = Math.min(1, maxW / img.width);
+    const w = Math.max(1, Math.round(img.width * ratio));
+    const h = Math.max(1, Math.round(img.height * ratio));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    let blob = await toBlob(c, 'image/png');
+    if (blob && blob.size <= maxBytes) return { blob, name: 'image.png' };
+    for (const q of [0.9, 0.8, 0.7, 0.6]) {
+        const wb = await toBlob(c, 'image/webp', q);
+        if (wb && wb.type === 'image/webp' && wb.size <= maxBytes) return { blob: wb, name: 'image.webp' };
+    }
+    for (const q of [0.85, 0.7, 0.55]) {
+        const jb = await toBlob(c, 'image/jpeg', q);
+        if (jb && jb.size <= maxBytes) return { blob: jb, name: 'image.jpg' };
+    }
+    throw new Error('Gambar terlalu besar, pilih gambar lain.');
+}
+
+async function send(url, method, blob, name) {
+    const fd = new FormData();
+    fd.append('file', blob, name);
+    const r = await fetch(url, { method, body: fd, credentials: 'same-origin' });
+    if (r.redirected && /\/auth\/login/.test(r.url)) { location.href = '/auth/login'; throw new Error('Sesi habis'); }
+    try { return await r.json(); } catch (e) { return { success: false, message: 'Respons server tidak valid.' }; }
+}
+
+function render() {
+    // logo
+    const lg = state.logo || {};
+    $('logoImg').src = lg.url || '/site/logo';
+    $('logoBtnText').textContent = lg.custom ? 'Ganti Logo' : 'Upload Logo PNG';
+    $('btnLogoReset').style.display = lg.custom ? '' : 'none';
+    $('logoInfo').textContent = lg.custom ? `Logo kustom aktif (${(lg.mime || '').replace('image/', '').toUpperCase()}, ${fmtSize(lg.size || 0)}).` : 'Belum ada logo. Sementara dipakai logo bawaan "XS".';
+
+    // banner
+    const list = state.banners, n = list.length;
+    const cnt = $('bannerCount');
+    cnt.innerHTML = `<i class="bi bi-collection"></i> ${n} / ${MAX}`;
+    cnt.classList.toggle('full', n >= MAX);
+    $('bannerWarn').style.display = n < MIN ? 'block' : 'none';
+
+    const grid = $('bannerGrid');
+    grid.innerHTML = '';
+    list.forEach((b, i) => {
+        const card = document.createElement('div');
+        card.className = 'tp-card';
+        card.innerHTML = `
+            <div class="tp-thumb"><img src="${PA.esc(b.url)}" alt="Banner ${i + 1}"><span class="tp-num">#${i + 1}</span></div>
+            <div class="tp-meta">${PA.esc(b.name || 'banner')} &middot; ${fmtSize(b.size || 0)}</div>
+            <div class="tp-act">
+                <button class="pa-btn sm ghost" data-act="up" ${i === 0 ? 'disabled' : ''} title="Naikkan"><i class="bi bi-arrow-left"></i></button>
+                <button class="pa-btn sm ghost" data-act="down" ${i === n - 1 ? 'disabled' : ''} title="Turunkan"><i class="bi bi-arrow-right"></i></button>
+                <button class="pa-btn sm blue" data-act="replace"><i class="bi bi-arrow-repeat"></i> Ganti</button>
+                <button class="pa-btn sm red" data-act="delete" ${n <= MIN ? 'disabled title="Minimal 1 banner"' : ''}><i class="bi bi-trash3-fill"></i> Hapus</button>
+            </div>`;
+        card.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-act]');
+            if (btn && !btn.disabled) onAct(btn.dataset.act, b.id, i);
+        });
+        grid.appendChild(card);
+    });
+    if (n < MAX) {
+        const add = document.createElement('div');
+        add.className = 'tp-add';
+        add.tabIndex = 0;
+        add.innerHTML = `<div><i class="bi bi-plus-circle-fill"></i>Tambah Banner<small>${MAX - n} slot tersisa</small></div>`;
+        const go = () => { replaceId = null; $('bannerFile').click(); };
+        add.addEventListener('click', go);
+        add.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        grid.appendChild(add);
+    }
+}
+
+function apply(r) {
+    if (r && r.banners) state = { logo: r.logo, banners: r.banners };
+    render();
+}
+
+async function onAct(act, id, i) {
+    if (act === 'replace') { replaceId = id; $('bannerFile').click(); return; }
+    if (act === 'delete') {
+        if (!confirm('Hapus banner #' + (i + 1) + '?')) return;
+        const r = await PA.api('/api/site/admin/banners/' + id, { method: 'DELETE' });
+        PA.toast(r.message || (r.success ? 'Banner dihapus.' : 'Gagal menghapus banner.'), r.success ? 'success' : 'error');
+        if (r.success) apply(r);
+        return;
+    }
+    if (act === 'up' || act === 'down') {
+        const ids = state.banners.map((b) => b.id);
+        const j = act === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= ids.length) return;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        const r = await PA.api('/api/site/admin/banners/reorder', { method: 'POST', body: { ids } });
+        PA.toast(r.message || (r.success ? 'Urutan disimpan.' : 'Gagal menyimpan urutan.'), r.success ? 'success' : 'error');
+        if (r.success) apply(r);
+    }
+}
+
+$('logoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const btn = $('logoBtnText'), old = btn.textContent;
+    btn.textContent = 'Mengunggah...';
+    try {
+        const { blob, name } = await prepare(file, 512, 1.5 * 1048576);
+        const r = await send('/api/site/admin/logo', 'POST', blob, name);
+        PA.toast(r.message || (r.success ? 'Logo berhasil disimpan.' : 'Gagal menyimpan logo.'), r.success ? 'success' : 'error');
+        if (r.success) apply(r); else btn.textContent = old;
+    } catch (err) { PA.toast(err.message || 'Gagal mengunggah logo.', 'error'); btn.textContent = old; }
+});
+
+$('btnLogoReset').addEventListener('click', async () => {
+    if (!confirm('Kembalikan logo ke bawaan?')) return;
+    const r = await PA.api('/api/site/admin/logo', { method: 'DELETE' });
+    PA.toast(r.message || (r.success ? 'Logo dikembalikan ke bawaan.' : 'Gagal menghapus logo.'), r.success ? 'success' : 'error');
+    if (r.success) apply(r);
+});
+
+$('bannerFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const grid = $('bannerGrid');
+    grid.classList.add('tp-busy');
+    try {
+        const { blob, name } = await prepare(file, 1280, 1.6 * 1048576);
+        const url = replaceId ? '/api/site/admin/banners/' + replaceId : '/api/site/admin/banners';
+        const r = await send(url, replaceId ? 'PUT' : 'POST', blob, name);
+        PA.toast(r.message || (r.success ? 'Banner disimpan.' : 'Gagal menyimpan banner.'), r.success ? 'success' : 'error');
+        if (r.success) apply(r);
+    } catch (err) { PA.toast(err.message || 'Gagal mengunggah banner.', 'error'); }
+    grid.classList.remove('tp-busy');
+    replaceId = null;
+});
+
+(async function init() {
+    const r = await PA.api('/api/site/admin');
+    if (!r.success) { PA.toast(r.message || 'Gagal memuat data tampilan.', 'error'); $('bannerGrid').innerHTML = ''; return; }
+    apply(r);
+})();
+</script>
+</body>
+</html>
