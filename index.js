@@ -214,7 +214,6 @@ const Otp =
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
-app.use("/media", express.static(path.join(__dirname, "media")));
 
 // Health check ringan (tanpa DB) untuk memantau function hidup/tidak.
 app.get("/healthz", (req, res) => res.json({ ok: true, mongo: mongoose.connection.readyState }));
@@ -1449,6 +1448,10 @@ app.get("/admin/premium", requireAdmin, (req, res) => {
 
 app.get("/admin/addstok", requireAdmin, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "admin", "addstok.html"));
+});
+
+app.get("/admin/tampilan", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin", "tampilan.html"));
 });
 
 app.get("/admin/premium-order", requireAdmin, (req, res) => {
@@ -3172,6 +3175,7 @@ const adminRouter = require("./endpoint/admin");
 const depositRouter = require("./endpoint/deposit");
 const premiumRouter = require("./endpoint/premium");
 const botRouter = require("./endpoint/bot");
+const { router: siteAssetsRouter } = require("./endpoint/siteassets");
 const { router: informasiRouter, adminRouter: informasiAdminRouter, notifHandler: informasiNotifHandler } = require("./endpoint/informasi");
 // Diagnostik admin: status koneksi MongoDB dan jumlah user (tanpa menampilkan password/URI).
 app.get("/admin/db-status", requireAdmin, async (req, res) => {
@@ -3205,6 +3209,8 @@ app.get("/admin/data/users", requireAdmin, async (req, res) => {
   }
 });
 
+// Logo & banner (diunggah dari /admin/tampilan, disimpan di MongoDB)
+app.use(siteAssetsRouter);
 app.use("/api/informasi", informasiRouter);
 app.use("/admin/informasi", informasiAdminRouter);
 app.get("/api/notif", informasiNotifHandler);

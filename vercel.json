@@ -9,7 +9,6 @@
           "endpoint/**",
           "public/**",
           "private/**",
-          "media/**",
           "notif.json"
         ],
         "maxDuration": 30
