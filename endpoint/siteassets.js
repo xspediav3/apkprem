@@ -88,11 +88,22 @@ async function buildConfig() {
   };
 }
 
+// Dengan .lean(), field Buffer kembali sebagai objek BSON Binary (bukan Buffer),
+// jadi harus diubah dulu ke Buffer agar yang terkirim benar-benar byte gambar.
+function toBuffer(d) {
+  if (Buffer.isBuffer(d)) return d;
+  if (d && d.buffer) return Buffer.from(d.buffer);
+  return Buffer.from(d || []);
+}
+
 function sendImage(res, doc) {
+  const buf = toBuffer(doc.data);
+  if (!buf.length) return res.status(404).end();
   res.set("Content-Type", doc.mime);
+  res.set("Content-Length", String(buf.length));
   res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=600");
   res.set("X-Content-Type-Options", "nosniff");
-  return res.send(doc.data);
+  return res.end(buf);
 }
 
 const router = express.Router();
